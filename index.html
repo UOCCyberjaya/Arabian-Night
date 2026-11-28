@@ -208,6 +208,7 @@ body.stage{overflow:hidden;height:100dvh}
 .pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .pill{font-size:.72rem;padding:5px 11px;border-radius:999px;border:1px solid var(--line);opacity:.55;font-weight:700;letter-spacing:.5px}
 .pill.cur{opacity:1;background:var(--gold);color:#2a1659;box-shadow:0 0 16px rgba(242,193,78,.6)}
+.dot{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line);opacity:.6}.dot.cur{opacity:1;background:var(--gold);box-shadow:0 0 14px rgba(242,193,78,.9);transform:scale(1.25)}.dot.done{opacity:.95;background:var(--teal);border-color:var(--teal)}
 .pill.done{opacity:.9;border-color:var(--teal);color:var(--teal)}
 .tools{display:flex;gap:6px}
 .ib{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(8,5,30,.6);color:var(--gold);cursor:pointer;font-size:1rem;display:grid;place-items:center}
@@ -2670,18 +2671,19 @@ function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(
 function norm(s) { return clean(s).toLowerCase(); }
 function err(m, c) { return { ok: false, error: m, code: c || 'err' }; }
 
+// 5 kali cabutan bagi setiap sesi: Sesi 1..11 (60–6) + Hadiah Utama (5–1)
+function defaultSessions() {
+  var o = [], d = 60;
+  for (var i = 1; i <= 11; i++, d -= 5) o.push({ nama: 'Sesi ' + i, dari: d, hingga: d - 4, hadiah: '' });
+  o.push({ nama: 'Hadiah Utama', dari: 5, hingga: 1, hadiah: '' });
+  return o;
+}
 function defaultConfig() {
   return {
     total: 60,
     voteOpen: false,
-    sessions: [
-      { nama: 'Sesi 1', dari: 60, hingga: 56, hadiah: '' },
-      { nama: 'Sesi 2', dari: 55, hingga: 41, hadiah: '' },
-      { nama: 'Sesi 3', dari: 40, hingga: 21, hadiah: '' },
-      { nama: 'Sesi 4', dari: 20, hingga: 4, hadiah: '' },
-      { nama: 'Hadiah Utama', dari: 3, hingga: 1, hadiah: '' }
-    ],
-    prizes: { '3': 'Hadiah Podium No. 3', '2': 'Hadiah Podium No. 2', '1': 'Hadiah Podium No. 1' }
+    sessions: defaultSessions(),
+    prizes: {}
   };
 }
 function newStore() { return { peserta: [], cabutan: [], undi: [], config: defaultConfig(), holds: {} }; }
@@ -2698,23 +2700,36 @@ function nextCabutan(store) {
   for (var n = drawTop(store); n >= 1; n--) { if (!a[n]) return n; }
   return 0;
 }
-// Sesi sebenar: potong julat sesi mengikut bilangan berdaftar, buang sesi kosong, nomborkan semula nama "Sesi N".
+// Sesi sebenar: jika peserta berdaftar kurang daripada jumlah, nombor disusun semula dalam kumpulan yang sama saiz
+// (5 cabutan setiap sesi; baki kecil di sesi pertama) dan sesi terakhir (Hadiah Utama) dikekalkan.
 function effSessions(cfg, reg) {
-  var top = Math.min(cfg.total, reg), out = [];
-  (cfg.sessions || []).slice().sort(function (x, y) { return y.dari - x.dari; }).forEach(function (s) {
-    var d = Math.min(s.dari, top);
-    if (d >= s.hingga) out.push({ nama: s.nama, dari: d, hingga: s.hingga, hadiah: s.hadiah || '' });
-  });
+  var top = Math.min(cfg.total, reg), src = (cfg.sessions || []).slice().sort(function (x, y) { return y.dari - x.dari; }), out = [];
+  if (!src.length || top < 1) return out;
+  if (top >= cfg.total) { src.forEach(function (s) { out.push({ nama: s.nama, dari: s.dari, hingga: s.hingga, hadiah: s.hadiah || '' }); }); }
+  else {
+    var last = src[src.length - 1], lastN = Math.min(last.dari - last.hingga + 1, top);
+    var rest = src.slice(0, -1), L = rest.length ? rest[0].dari - rest[0].hingga + 1 : 5, restN = top - lastN, chunks = [], i, cur = top;
+    if (restN % L) chunks.push(restN % L);
+    for (i = 0; i < Math.floor(restN / L); i++) chunks.push(L);
+    chunks.forEach(function (n, idx) {
+      var ri = rest.length - (chunks.length - idx);
+      out.push({ nama: 'Sesi', dari: cur, hingga: cur - n + 1, hadiah: ri >= 0 ? (rest[ri].hadiah || '') : '' }); cur -= n;
+    });
+    if (lastN > 0) out.push({ nama: last.nama, dari: cur, hingga: cur - lastN + 1, hadiah: last.hadiah || '' });
+  }
   var k = 0;
-  out.forEach(function (s) { if (/^Sesi \d+$/.test(s.nama)) s.nama = 'Sesi ' + (++k); });
+  out.forEach(function (s) { if (/^Sesi( \d+)?$/.test(s.nama)) s.nama = 'Sesi ' + (++k); });
   return out;
 }
-// Naik taraf tetapan lama (59) kepada lalai baharu (60) tanpa menyentuh hadiah.
+// Naik taraf tetapan lama tanpa menyentuh hadiah yang diisi pengguna.
 function migrateConfig(store) {
   var c = store.config, ss = c.sessions || [];
   if (c.total === 59 && ss.length === 5 && ss[0].dari === 59 && ss[0].hingga === 55 && ss[4].hingga === 1) {
     c.total = 60; c.sessions = defaultConfig().sessions;
   }
+  // tetapan lalai lama (5 sesi) -> lalai baharu (5 cabutan setiap sesi), hanya jika tiada hadiah sesi diisi
+  if (ss.length === 5 && ss[0].dari === 60 && (ss[1].dari === 55 || ss[1].dari === 54) && ss[4].hingga === 1 && !ss.some(function (x) { return x.hadiah; })) c.sessions = defaultSessions();
+  if (c.prizes) ['1', '2', '3'].forEach(function (k) { if (c.prizes[k] === 'Hadiah Podium No. ' + k) delete c.prizes[k]; });
 }
 function drawnMap(store) {
   var m = {};
@@ -2778,11 +2793,11 @@ function holdsOf(store) {
   Object.keys(H).forEach(function (k) { if (now - H[k].t > HOLD_MS) delete H[k]; });
   return H;
 }
-function freeNos(store, avoidHeld) {
+function freeNos(store, avoidHeld, strict) {
   var used = {}, H = holdsOf(store), a = [], b = [];
   store.peserta.forEach(function (p) { used[p.no] = 1; });
   for (var n = 1; n <= store.config.total; n++) { if (!used[n]) { b.push(n); if (!H[n]) a.push(n); } }
-  return avoidHeld && a.length ? a : b;
+  return avoidHeld ? (strict ? a : (a.length ? a : b)) : b;
 }
 function doRegister(store, req, env, needFoto) {
   var nama = clean(req.nama).replace(/^[=+\-@]+/, '').toUpperCase().slice(0, 80);
@@ -2860,7 +2875,9 @@ function handle(store, req, env) {
       var RH = holdsOf(store), rt = clean(req.tok).slice(0, 24), fr = freeNos(store, false), hit = 0;
       if (rt) Object.keys(RH).forEach(function (k) { if (RH[k].k === rt && fr.indexOf(+k) >= 0) hit = +k; });
       if (hit) { RH[hit].t = Date.now(); return { ok: true, no: hit, tok: rt }; }
-      var rp = freeNos(store, true), rno = rp[Math.floor(env.random() * rp.length)];
+      var rp = freeNos(store, true, true);
+      if (!rp.length) return err('Sila tunggu sebentar.', 'busy');   // semua nombor sedang ditempah: tidak bagi nombor berganda
+      var rno = rp[Math.floor(env.random() * rp.length)];
       var ntok = rt || (Math.floor(env.random() * 1e9).toString(36) + Date.now().toString(36)).slice(0, 16);
       RH[rno] = { t: Date.now(), k: ntok };
       return { ok: true, no: rno, tok: ntok };
@@ -2951,7 +2968,8 @@ function handle(store, req, env) {
       var vn = toInt(req.voterNo, 0);
       if (store.undi.some(function (u) { return u.voterNama === dev || (vn && u.voterNo === vn); })) return err('Anda telah mengundi. Terima kasih!', 'dup');
       var r = toInt(req.raja, 0), q = toInt(req.permaisuri, 0);
-      if (!r && !q) return err('Sila pilih sekurang-kurangnya satu calon.');
+      if ((!r && candidatesOf(store, 'raja').length) || (!q && candidatesOf(store, 'permaisuri').length)) return err('Sila pilih Sultan DAN Queen sebelum menghantar undi.');
+      if (!r && !q) return err('Tiada calon untuk diundi.');
       if (r) {
         if (vn && r === vn) return err('Tidak boleh mengundi diri sendiri.');
         if (!candidatesOf(store, 'raja').some(function (c) { return c.no === r; })) return err('Calon Sultan tidak sah.');
@@ -3157,7 +3175,6 @@ const Snd = (() => {
 })();
 function goFull() { const e = document.documentElement; if (!document.fullscreenElement && e.requestFullscreen) e.requestFullscreen().catch(() => { }); }
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else goFull(); }
-function autoFull() { listen(document, 'pointerdown', goFull, { once: true }); }   // masuk skrin penuh pada klik pertama
 
 /* ============ KOMPONEN ============ */
 function hero() {
@@ -3390,7 +3407,7 @@ async function pgUndi() {
   const L = { raja: vi.raja.filter(c => c.no !== self), perm: vi.permaisuri.filter(c => c.no !== self) };
   const sel = { raja: 0, perm: 0 }; let tab = 'raja', fq = '';
   const nameOf = (k) => { const c = L[k].find(x => x.no === sel[k]); return c ? c.nama : ''; };
-  $('#card').innerHTML = `<h2>♛ Undian Best Dress ♛</h2><p class="small center">Ketik nama untuk memilih. Ketik sekali lagi untuk membatalkan. Satu undi bagi setiap peserta.</p>
+  $('#card').innerHTML = `<h2>♛ Undian Best Dress ♛</h2><p class="small center">Pilih <b>satu Sultan</b> dan <b>satu Queen</b> (kedua-duanya wajib). Ketik nama untuk memilih, ketik lagi untuk membatalkan. Satu undi bagi setiap peserta.</p>
     <div class="tabs"><button type="button" data-t="raja" class="on">🤴 Sultan <i id="ck_raja"></i></button><button type="button" data-t="perm">👑 Queen <i id="ck_perm"></i></button></div>
     <input id="fq" placeholder="Cari nama…" autocomplete="off"><div id="vl"></div>
     <div class="votebar"><div class="sum" id="sum"></div><button class="btn block" id="sub" type="button">Hantar Undi</button><div id="m"></div></div>`;
@@ -3410,7 +3427,7 @@ async function pgUndi() {
   $('#vl').onclick = e => pick(e.target);
   $('#vl').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target); } };
   $('#sub').onclick = async () => {
-    if (!sel.raja && !sel.perm) return $('#m').innerHTML = '<div class="msg err">Sila pilih sekurang-kurangnya satu calon.</div>';
+    if ((!sel.raja && L.raja.length) || (!sel.perm && L.perm.length)) return $('#m').innerHTML = '<div class="msg err">Sila pilih <b>Sultan</b> DAN <b>Queen</b> sebelum menghantar undi.</div>';
     $('#sub').disabled = true; $('#sub').textContent = 'Menghantar…'; $('#m').innerHTML = '';
     const r = await api('vote', { dev, voterNo: self || '', raja: sel.raja || '', permaisuri: sel.perm || '' });
     if (r.ok || r.code === 'dup') { LS.set('voted', true); FX.burst(innerWidth / 2, innerHeight / 2, 100, 9); thanks(r.ok ? 'Terima kasih!' : 'Sudah mengundi'); }
@@ -3421,7 +3438,7 @@ async function pgUndi() {
 /* ============ HALAMAN: QR (paparan skrin LED) ============ */
 function qrMake(text) { if (!window.qrcode) (0, eval)($('#qrlib').textContent); const q = qrcode(0, 'M'); q.addData(text); q.make(); return q; }
 async function pgPoster(kind) {
-  document.body.classList.add('qrp'); buildBg(true); autoFull();
+  document.body.classList.add('qrp'); buildBg(true); 
   const isV = kind === 'undi';
   const T = pageUrl(isV ? 'undi' : 'daftar');
   const card = isV
@@ -3500,7 +3517,7 @@ async function pgDashboard() {
   const bg = async fn => { pend++; try { return await fn(); } finally { pend--; } };
   async function refresh(redraw) {
     if (pend) return;
-    const r = await api('adminList'); if (!r.ok || pend) return;
+    const r = await api('adminList'); if (!r.ok || pend) return; migrateConfig(r);
     const j = JSON.stringify(r), was = loading; loading = false;
     if (j !== last || was) { last = j; d = r; SS.set('dash', j); if (redraw !== false) draw(); }
   }
@@ -3609,11 +3626,12 @@ async function pgCabutan() {
   document.body.classList.add('stage'); buildBg(true);
   let S; try { S = JSON.parse(SS.get('drawS') || 'null'); } catch (e) { S = null; }
   S = S || { config: defaultConfig(), cabutan: [], next: 0, pool: [], registered: 0 };
-  const SES = () => S.sessions || effSessions(S.config, S.registered || 0);
+  const SES = () => effSessions(S.config, S.registered || 0);
   const sessOf = n => SES().find(s => n <= s.dari && n >= s.hingga);
-  const prizeOf = n => (S.config.prizes && S.config.prizes[String(n)]) || ((sessOf(n) || {}).hadiah) || '';
+  const noPod = t => /^Hadiah Podium No\. \d$/.test(t || '') ? '' : (t || '');
+  const prizeOf = n => noPod((S.config.prizes && S.config.prizes[String(n)]) || ((sessOf(n) || {}).hadiah) || '');
   let busy = false, pending = null;
-  async function reload() { const r = await api('drawState'); if (r.ok) { S = r; SS.set('drawS', JSON.stringify(r)); } return r.ok; }
+  async function reload() { const r = await api('drawState'); if (r.ok) { migrateConfig(r); S = r; SS.set('drawS', JSON.stringify(r)); } return r.ok; }
   app.innerHTML = `<div class="stage-wrap">
     <div class="topbar noprint"><div class="brand">✦ ARABIAN NIGHT ✦</div><div class="pills" id="pills"></div>
       <div class="tools"><button class="ib" id="bl" title="Senarai pemenang">☰</button><button class="ib" id="bf" title="Skrin penuh">⛶</button><a class="ib" href="${pageUrl(flowPrev('cabutan'))}" title="Sebelumnya">‹</a><a class="ib" href="${pageUrl('dashboard')}" title="Dashboard">⌂</a><a class="ib nx" id="nx" href="${pageUrl(flowNext('cabutan'))}" title="Seterusnya: QR Best Dress">›</a></div></div>
@@ -3622,13 +3640,13 @@ async function pgCabutan() {
       <div class="winner" id="winner"></div><div class="note" id="note"></div>
       <div class="ctrl"><button class="btn go" id="go">Cabut!</button><button class="btn ghost hide" id="stopm">■ Henti Muzik</button></div><div class="ctrl noprint" id="after"></div><div id="warn" class="small"></div></div>
   </div><aside class="drawer" id="drawer"></aside>`;
-  const reel = $('#reel'); Snd.preload(); autoFull();
+  const reel = $('#reel'); Snd.preload(); 
   Snd.onEnd = () => { const b = $('#stopm'); if (b) b.classList.add('hide'); };
   $('#stopm').onclick = () => Snd.stopSfx();
   function pad(n) { return String(n).padStart(2, '0'); }
   function paint(keep) {
     const n = S.next, ses = n ? sessOf(n) : null;
-    $('#pills').innerHTML = SES().map(s => { const done = S.cabutan.filter(c => !c.absent && c.cabutan <= s.dari && c.cabutan >= s.hingga).length === (s.dari - s.hingga + 1); const cur = ses === s; return `<span class="pill ${cur ? 'cur' : done ? 'done' : ''}">${esc(s.nama)} · ${s.dari}–${s.hingga}</span>`; }).join('');
+    $('#pills').innerHTML = SES().map(s => { const done = S.cabutan.filter(c => !c.absent && c.cabutan <= s.dari && c.cabutan >= s.hingga).length === (s.dari - s.hingga + 1); return `<span class="dot ${ses === s ? 'cur' : done ? 'done' : ''}" title="${esc(s.nama)} · ${s.dari}–${s.hingga}"></span>`; }).join('');
     $('#nx').classList.toggle('ready', !n);
     if (!n) {
       $('#sesi').textContent = '✦ Cabutan Tamat ✦'; $('#cabno').classList.add('hide'); $('#prize').textContent = 'Tahniah kepada semua pemenang!'; $('#go').classList.add('hide'); if (reel.textContent === '--') reel.textContent = '✦';
@@ -3690,7 +3708,7 @@ async function pgCabutan() {
 
 /* ============ HALAMAN: KEPUTUSAN QUEEN / SULTAN (skrin LED) ============ */
 async function pgResult(cat) {
-  document.body.classList.add('res'); buildBg(true); autoFull();
+  document.body.classList.add('res'); buildBg(true); 
   await needAdmin();
   const isQ = cat === 'permaisuri', title = isQ ? 'Queen of the Night' : 'Sultan of the Night', icon = isQ ? '👑' : '🤴', page = isQ ? 'queen' : 'sultan';
   Snd.preload();
