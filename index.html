@@ -391,6 +391,20 @@ body.menu-open .side{transform:none}
 .cp p{margin-top:6px;text-align:center}
 .tools2{display:grid;gap:18px}
 @media(min-width:900px){.tools2{grid-template-columns:1fr 1fr}}
+
+/* ===== Halaman PIN: muat satu skrin ===== */
+body.pinp{overflow:hidden}
+body.pinp #app{max-width:420px!important;height:100dvh;padding:2vh 16px!important;display:flex;flex-direction:column;justify-content:center}
+body.pinp .hero{margin-bottom:0!important}
+body.pinp .hero .title{font-size:min(8vh,2.6rem)!important;margin:0!important}
+body.pinp .hero .sub{font-size:.7rem!important;margin:2px 0 4px!important}
+body.pinp .hero .info,body.pinp .hero .org2,body.pinp .hero .oline{display:none!important}
+body.pinp .hero .org1{font-size:.85rem!important;margin:4px 0!important}
+body.pinp .card{margin-top:8px;padding:14px 16px 16px}
+body.pinp .card h2{font-size:1rem;margin-bottom:6px}
+body.pinp .card input{padding:11px 16px}
+body.pinp .card .btn{padding:12px 20px;margin-top:10px}
+body.pinp .lanterns,body.pinp #moon{transform:scale(.6);transform-origin:top center}
 </style>
 </head>
 <body>
@@ -3299,6 +3313,7 @@ async function needAdmin() {
   // PIN yang telah disahkan disimpan untuk sesi ini: terus masuk tanpa menunggu pelayan.
   // (Jika PIN ternyata salah/ditukar, api() akan meminta PIN semula secara automatik.)
   if (SS.get('pin')) return true;
+  document.body.classList.add('pinp');
   await new Promise(res => {
     app.innerHTML = `${hero()}<section class="card fadein"><h2>Akses Urus Setia</h2><label>PIN Urus Setia</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN"><button class="btn block" id="okp">Masuk</button><div id="pm"></div>${DEMO ? `<p class="small center" style="margin-top:12px">Mod demo: PIN ialah ${DEMO_PIN}</p>` : ''}</section>`;
     api('ping'); // panaskan pelayan semasa PIN ditaip
@@ -3306,7 +3321,7 @@ async function needAdmin() {
       const v = $('#pin').value.trim(); if (!v) return;
       const b = $('#okp'); b.disabled = true; b.textContent = 'Mengesahkan…'; $('#pm').innerHTML = '';
       const r = await api('auth', { pin: v });
-      if (r.ok) { SS.set('pin', v); LS.set('adm', true); res(); }
+      if (r.ok) { SS.set('pin', v); LS.set('adm', true); document.body.classList.remove('pinp'); res(); }
       else { b.disabled = false; b.textContent = 'Masuk'; $('#pm').innerHTML = `<div class="msg err">${esc(r.code === 'pin' ? 'PIN tidak betul.' : r.error)}</div>`; $('#pin').select(); }
     };
     $('#okp').onclick = go; $('#pin').onkeydown = e => { if (e.key === 'Enter') go(); }; $('#pin').focus();
