@@ -252,7 +252,7 @@ body.stage{overflow:hidden;height:100dvh}
 .podium>div{border:1px solid var(--line);border-radius:14px 14px 0 0;padding:10px 6px;background:rgba(8,5,30,.6);font-size:.82rem}
 .podium .v{font-family:var(--disp);color:var(--gold);font-size:1.2rem}
 .hide{display:none!important}
-@media (max-width:700px){
+@media all{
 body.fit #app{padding:44px 14px 18px!important}
 body.fit .lanterns,body.fit #moon,body.fit .foot,body.fit .hero .info,body.fit .hero .oline,body.fit .noprint.nav{display:none!important}
 body.fit .hero{margin:0 0 10px!important;padding:0!important}
@@ -482,6 +482,10 @@ body.dash .dht{display:none}
 .sesi:empty{display:none}
 .sesi{font-size:clamp(1.1rem,4.2vh,2.4rem)!important;letter-spacing:.2em!important;color:var(--gold)!important;text-shadow:0 0 18px rgba(242,193,78,.8);font-weight:800}
 .prize.tahniah{font-family:var(--disp);font-weight:800;font-size:clamp(1.4rem,5.2vh,3rem);color:var(--gold);text-shadow:0 0 22px rgba(242,193,78,.85),0 0 40px rgba(199,125,255,.6);animation:vglow 1.6s ease-in-out infinite alternate}
+
+body.fit #vl{max-height:min(42vh,420px);overflow:auto}
+
+.rvbtn{font-size:min(3.4vh,2.2vw)!important;padding:min(2.2vh,1.4vw) min(5vh,4vw)!important;margin-top:1vh}
 </style>
 </head>
 <body>
@@ -3571,10 +3575,16 @@ async function pgUndi() {
   const reg = LS.get('reg', null), self = reg ? reg.no : 0;
   let dev = LS.get('dev', '');
   if (!dev) { dev = ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, '').slice(0, 24); LS.set('dev', dev); }
-  const thanks = msg => { $('#card').innerHTML = `<div class="center"><div class="crown">♛</div><h2>${msg}</h2><p>Undi anda telah direkodkan.<br>Nantikan pengumuman <b>Sultan &amp; Queen of the Night</b>.</p></div>`; };
+  const thanks = msg => {
+    const adm = !!SS.get('pin');
+    $('#card').innerHTML = `<div class="center"><div class="crown">♛</div><h2>${msg}</h2><p>Undi anda telah direkodkan.<br>Nantikan pengumuman <b>Sultan &amp; Queen of the Night</b>.</p>${adm ? '<p class="small" style="margin-top:12px">Peranti ini sudah mengundi. Mod urus setia: <a href="#" id="rv" style="color:var(--gold);text-decoration:underline">undi semula (ujian)</a></p>' : ''}</div>`;
+    const rv = $('#rv'); if (rv) rv.onclick = e => { e.preventDefault(); LS.set('voted', false); LS.set('dev', ''); navigate(location.href, false); };
+    if (!document.body.classList.contains('fitscr')) enableFit();
+  };
   if (!vi.ok) return $('#card').innerHTML = `<div class="msg err">${esc(vi.error)}</div>`;
   if (LS.get('voted', false)) return thanks('Terima kasih!');
   if (!vi.voteOpen) {
+    enableFit();
     $('#card').innerHTML = `<h2>Undian Best Dress</h2><div class="center"><div class="crown">🌙</div><p>Undian <b>belum dibuka</b> atau telah ditutup.<br>Halaman ini akan terbuka sendiri apabila undian bermula.</p></div>`;
     every(async () => { const r = await api('voteInfo'); if (r.ok && r.voteOpen) navigate(location.href, false); }, 5000);
     return;
@@ -3900,7 +3910,7 @@ async function pgResult(cat) {
   await needAdmin();
   const isQ = cat === 'permaisuri', title = isQ ? 'Queen of the Night' : 'Sultan of the Night', icon = isQ ? '👑' : '🤴', page = isQ ? 'queen' : 'sultan';
   Snd.preload();
-  const fotos = {}; let key = '', first = true, busy = false, revealing = false, later = null;
+  const fotos = {}; let key = '', first = true, busy = false, revealing = false, later = null, armed = false, lastR = null;
   app.innerHTML = `<div class="resw" id="rw"></div>${flowNav(page)}`;
   api('setConfig', { config: { voteOpen: false } });   // undian ditutup apabila keputusan dipaparkan
   const winners = R => { const l = R[cat]; return (!l.length || !l[0].undi) ? [] : l.filter(c => c.undi === l[0].undi).slice(0, 3); };
@@ -3935,8 +3945,16 @@ async function pgResult(cat) {
   async function render(R, now) {
     const W = winners(R), k = W.map(c => c.no + ':' + c.undi).join(',');
     const tot = `Jumlah pengundi: <b>${R.pengundi}</b>`;
+    lastR = R;
+    if (!armed) {   // menunggu urus setia menekan butang Dedahkan
+      const rw0 = $('#rw');
+      if (rw0 && !$('#rvl')) { rw0.className = 'resw'; rw0.innerHTML = head() + `<button class="btn go rvbtn" id="rvl">✦ Dedahkan Pemenang ✦</button><div class="rtot" id="rt">${tot}</div>`; $('#rvl').onclick = startReveal; }
+      else if ($('#rt')) $('#rt').innerHTML = tot;
+      return;
+    }
     if (revealing) { later = R; return; }
     if (first && W.length && !now) { first = false; return suspense(R); }
+    if (first && !W.length && !now) { /* belum ada undi */ }
     if (k === key && $('#rt')) { $('#rt').innerHTML = tot; return; }
     if (busy) return; busy = true;
     await Promise.all(W.filter(c => fotos[c.no] === undefined).map(async c => { let r = await api('foto', { no: c.no }); if (!(r.ok && r.foto)) { await sleep(1200); r = await api('foto', { no: c.no }); } fotos[c.no] = r.ok ? r.foto : ''; }));
@@ -3955,6 +3973,13 @@ async function pgResult(cat) {
     } else if (W.length && was) { FX.gold(innerWidth / 2, innerHeight * .45, 60); }
   }
   async function load() { const r = await api('results'); if (r.ok) render(r); }
+  async function startReveal() {
+    const b = $('#rvl'); if (b) { b.disabled = true; b.textContent = 'Sila tunggu…'; }
+    try { Snd.unlockSfx(); } catch (e) { }
+    armed = true;
+    let R = lastR; try { const r = await api('results'); if (r.ok) R = r; } catch (e) { }
+    render(R || { pengundi: 0, raja: [], permaisuri: [] }, false);
+  }
   render({ pengundi: 0, raja: [], permaisuri: [] }, true); load();
   every(load, 3000);
   every(() => api('ping'), 240000);
