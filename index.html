@@ -472,6 +472,12 @@ body.menu-open .mbtn{left:0!important;top:0!important;width:64px;height:36px!imp
 .chip svg .f{fill:var(--gold);stroke:none}
 .dh .dha{justify-content:center;margin-top:10px}
 body.dash .dht{display:none}
+
+.chip{font-weight:800!important;font-size:.98rem!important;letter-spacing:.03em;padding:10px 20px!important;background:rgba(10,5,35,.78)!important;border-width:1.5px!important;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.chip svg{width:22px!important;height:22px!important;stroke-width:2.2!important}
+.chip.c1{color:#ffe08a;border-color:#f2c14e}.chip.c1 svg{stroke:#ffd75e}.chip.c1 svg .f{fill:#ffd75e}
+.chip.c2{color:#7ff3e6;border-color:#35d7c6}.chip.c2 svg{stroke:#5ee7df}
+.chip.c3{color:#ff9ec7;border-color:#ff6fa8}.chip.c3 svg{stroke:#ff8ab8}.chip.c3 svg .f{fill:#ff8ab8}
 </style>
 </head>
 <body>
@@ -3685,7 +3691,7 @@ async function pgDashboard() {
     const vo = d.config.voteOpen;
     app.innerHTML = `${navLinks('dashboard')}
     <header class="dh"><h1 class="dtt">Arabian Night</h1><div class="dsub">A Magical Journey</div>
-      <div class="chips"><span class="chip"><svg viewBox="0 0 32 32"><rect x="4" y="7" width="24" height="21" rx="3"/><path d="M4 13h24M10 4v6M22 4v6"/><path d="M16 17l1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z" class="f"/></svg>Jumaat, 4 Disember 2026</span><span class="chip"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path d="M16 8v8l5 3"/></svg>8.00 Malam</span><span class="chip"><svg viewBox="0 0 32 32"><path d="M16 29s-9-8.2-9-15a9 9 0 0 1 18 0c0 6.8-9 15-9 15z"/><circle cx="16" cy="14" r="3.5" class="f"/></svg>Mercure Living Putrajaya</span></div>
+      <div class="chips"><span class="chip c1"><svg viewBox="0 0 32 32"><rect x="4" y="7" width="24" height="21" rx="3"/><path d="M4 13h24M10 4v6M22 4v6"/><path d="M16 17l1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z" class="f"/></svg>Jumaat, 4 Disember 2026</span><span class="chip c2"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path d="M16 8v8l5 3"/></svg>8.00 Malam</span><span class="chip c3"><svg viewBox="0 0 32 32"><path d="M16 29s-9-8.2-9-15a9 9 0 0 1 18 0c0 6.8-9 15-9 15z"/><circle cx="16" cy="14" r="3.5" class="f"/></svg>Mercure Living Putrajaya</span></div>
       <div class="dha"><span class="pill ${vo ? 'on' : ''}" id="vpill">Undian: <b class="vstat">${vo ? 'DIBUKA' : 'DITUTUP'}</b></span><button class="btn sm" id="tv">${vo ? '■ Tutup Undian' : '▶ Buka Undian'}</button><button class="btn ghost sm" id="fl">↻ Segar</button></div></header>
     <div class="stats"><div class="st"><i>👥</i><div><b>${d.peserta.length}</b><span>Peserta berdaftar</span></div></div><div class="st"><i>🎟️</i><div><b>${d.config.total - d.peserta.length}</b><span>Nombor berbaki</span></div></div><div class="st"><i>🎁</i><div><b>${d.cabutan.filter(c => !c.absent).length}/${d.config.total}</b><span>Cabutan selesai</span></div></div><div class="st"><i>🗳️</i><div><b>${d.undiCount}</b><span>Pengundi Best Dress</span></div></div></div>
     <div class="dgrid">
