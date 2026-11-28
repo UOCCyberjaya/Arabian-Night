@@ -449,6 +449,29 @@ body.dash .card h2{text-align:left;font-size:.82rem;letter-spacing:.14em;text-tr
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 body.dash .scroll th{background:#1c0f4a}
 body.dash .ubar{grid-template-columns:130px 1fr 24px;font-size:.78rem;margin:4px 0}
+
+/* menu: muat dalam lajur kiri, butang menu sebaris dalam lajur */
+.mbtn{height:30px!important;padding:0 10px!important;gap:5px!important;font-size:.62rem!important;letter-spacing:.06em!important;white-space:nowrap}
+.mbtn svg{width:14px!important;height:14px!important}
+.side{width:64px!important;padding:36px 0 8px!important}
+.side a{padding:8px 1px!important;font-size:.55rem!important;overflow-wrap:anywhere;hyphens:auto}
+.side a i{font-size:1.05rem!important}
+body.menu-open .mbtn{left:0!important;top:0!important;width:64px;height:36px!important;padding:0!important;justify-content:center;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:rgba(18,10,48,.97)!important}
+@media(min-width:1000px){body.menu-open.wide #app{padding-left:80px!important}}
+
+/* tajuk dashboard di tengah */
+.dh{flex-direction:column!important;justify-content:center!important;text-align:center;gap:6px!important;padding-bottom:16px!important}
+.dtt{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:clamp(2.2rem,7vw,4.4rem)!important;letter-spacing:.07em;line-height:1.05;background:linear-gradient(90deg,#fff3c4,#f2c14e,#ff7eb3,#a45cff,#5ee7df,#fff3c4,#f2c14e);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:dgrad 5s linear infinite,dglow 2.2s ease-in-out infinite alternate,dfloat 4s ease-in-out infinite}
+@keyframes dgrad{to{background-position:300% 0}}
+@keyframes dglow{from{filter:drop-shadow(0 0 6px rgba(242,193,78,.45))}to{filter:drop-shadow(0 0 20px rgba(199,125,255,.95)) drop-shadow(0 0 34px rgba(242,193,78,.6))}}
+@keyframes dfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.dsub{font-family:var(--disp);letter-spacing:.5em;text-transform:uppercase;font-size:clamp(.6rem,1.6vw,.85rem);color:var(--gold2);opacity:.9;animation:pulse 2.4s ease-in-out infinite alternate}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(242,193,78,.08);font-size:.85rem;color:#fff6dd;white-space:nowrap}
+.chip svg{width:18px;height:18px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip svg .f{fill:var(--gold);stroke:none}
+.dh .dha{justify-content:center;margin-top:10px}
+body.dash .dht{display:none}
 </style>
 </head>
 <body>
@@ -3661,7 +3684,8 @@ async function pgDashboard() {
     const rowsHtml = () => getRows().map(p => `<tr><td><b style="color:var(--gold)">${String(p.no).padStart(2, '0')}</b></td><td class="pn">${esc(p.nama)}<small>${esc(p.unit)}</small></td><td>${p.jantina || '—'}</td><td>${fmtTime(p.masa)}</td><td>${won[p.no] ? '#' + won[p.no] : '—'}</td><td><button class="btn ghost sm" data-del="${p.no}" style="padding:6px 10px">✕</button></td></tr>`).join('') || '<tr><td colspan="6" class="small center" style="padding:16px">Tiada peserta.</td></tr>';
     const vo = d.config.voteOpen;
     app.innerHTML = `${navLinks('dashboard')}
-    <header class="dh"><div class="dht"><h1>Arabian Night</h1><p>Dashboard Urus Setia · Jumaat, 4 Disember 2026 · 8.00 Malam · Mercure Living Putrajaya</p></div>
+    <header class="dh"><h1 class="dtt">Arabian Night</h1><div class="dsub">A Magical Journey</div>
+      <div class="chips"><span class="chip"><svg viewBox="0 0 32 32"><rect x="4" y="7" width="24" height="21" rx="3"/><path d="M4 13h24M10 4v6M22 4v6"/><path d="M16 17l1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z" class="f"/></svg>Jumaat, 4 Disember 2026</span><span class="chip"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path d="M16 8v8l5 3"/></svg>8.00 Malam</span><span class="chip"><svg viewBox="0 0 32 32"><path d="M16 29s-9-8.2-9-15a9 9 0 0 1 18 0c0 6.8-9 15-9 15z"/><circle cx="16" cy="14" r="3.5" class="f"/></svg>Mercure Living Putrajaya</span></div>
       <div class="dha"><span class="pill ${vo ? 'on' : ''}" id="vpill">Undian: <b class="vstat">${vo ? 'DIBUKA' : 'DITUTUP'}</b></span><button class="btn sm" id="tv">${vo ? '■ Tutup Undian' : '▶ Buka Undian'}</button><button class="btn ghost sm" id="fl">↻ Segar</button></div></header>
     <div class="stats"><div class="st"><i>👥</i><div><b>${d.peserta.length}</b><span>Peserta berdaftar</span></div></div><div class="st"><i>🎟️</i><div><b>${d.config.total - d.peserta.length}</b><span>Nombor berbaki</span></div></div><div class="st"><i>🎁</i><div><b>${d.cabutan.filter(c => !c.absent).length}/${d.config.total}</b><span>Cabutan selesai</span></div></div><div class="st"><i>🗳️</i><div><b>${d.undiCount}</b><span>Pengundi Best Dress</span></div></div></div>
     <div class="dgrid">
