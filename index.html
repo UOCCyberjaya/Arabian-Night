@@ -223,7 +223,7 @@ body.stage{overflow:hidden;height:100dvh}
 .reelwrap{position:relative;margin:0;padding:0 clamp(30px,5vw,80px);border-radius:30px;border:3px solid var(--gold);background:radial-gradient(ellipse at 50% 0%,rgba(150,100,230,.5),rgba(20,12,56,.96) 72%);box-shadow:0 0 80px rgba(242,193,78,.5),0 0 0 6px rgba(242,193,78,.12),inset 0 0 44px rgba(242,193,78,.2),inset 0 0 0 6px rgba(20,12,56,.92),inset 0 0 0 8px rgba(242,193,78,.55)}
 .reelwrap::before,.reelwrap::after{content:'✦';position:absolute;top:50%;transform:translateY(-50%);font-size:clamp(1.1rem,3.2vh,2rem);color:var(--gold);text-shadow:0 0 14px rgba(242,193,78,.9)}
 .reelwrap::before{left:clamp(8px,1.6vw,22px)}.reelwrap::after{right:clamp(8px,1.6vw,22px)}
-.reel{font-family:var(--disp);font-weight:900;font-size:clamp(4rem,min(24vw,24vh),15rem);line-height:1.02;min-width:2ch;background:linear-gradient(180deg,#fff6c9 0%,#ffd75e 45%,#d9962b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(242,193,78,.75));font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.reel{font-family:var(--disp);font-weight:900;font-size:clamp(4rem,min(31vw,33vh),20rem);line-height:1.02;min-width:2ch;background:linear-gradient(180deg,#fff6c9 0%,#ffd75e 45%,#d9962b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(242,193,78,.75));font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .reel.spin{opacity:.92}
 .reel.land{animation:land .7s ease-out}
 @keyframes land{0%{transform:scale(1.5)}60%{transform:scale(.95)}100%{transform:scale(1)}}
@@ -478,6 +478,10 @@ body.dash .dht{display:none}
 .chip.c1{color:#ffe08a;border-color:#f2c14e}.chip.c1 svg{stroke:#ffd75e}.chip.c1 svg .f{fill:#ffd75e}
 .chip.c2{color:#7ff3e6;border-color:#35d7c6}.chip.c2 svg{stroke:#5ee7df}
 .chip.c3{color:#ff9ec7;border-color:#ff6fa8}.chip.c3 svg{stroke:#ff8ab8}.chip.c3 svg .f{fill:#ff8ab8}
+
+.sesi:empty{display:none}
+.sesi{font-size:clamp(1.1rem,4.2vh,2.4rem)!important;letter-spacing:.2em!important;color:var(--gold)!important;text-shadow:0 0 18px rgba(242,193,78,.8);font-weight:800}
+.prize.tahniah{font-family:var(--disp);font-weight:800;font-size:clamp(1.4rem,5.2vh,3rem);color:var(--gold);text-shadow:0 0 22px rgba(242,193,78,.85),0 0 40px rgba(199,125,255,.6);animation:vglow 1.6s ease-in-out infinite alternate}
 </style>
 </head>
 <body>
@@ -2814,11 +2818,14 @@ function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(
 function norm(s) { return clean(s).toLowerCase(); }
 function err(m, c) { return { ok: false, error: m, code: c || 'err' }; }
 
-// 5 kali cabutan bagi setiap sesi: Sesi 1..11 (60–6) + Hadiah Utama (5–1)
+// 5 kali cabutan bagi setiap sesi: Sesi 1..12 (60–4), kemudian Hadiah Ketiga (3), Kedua (2), Pertama (1)
 function defaultSessions() {
   var o = [], d = 60;
   for (var i = 1; i <= 11; i++, d -= 5) o.push({ nama: 'Sesi ' + i, dari: d, hingga: d - 4, hadiah: '' });
-  o.push({ nama: 'Hadiah Utama', dari: 5, hingga: 1, hadiah: '' });
+  o.push({ nama: 'Sesi 12', dari: 5, hingga: 4, hadiah: '' });
+  o.push({ nama: 'Hadiah Ketiga', dari: 3, hingga: 3, hadiah: '' });
+  o.push({ nama: 'Hadiah Kedua', dari: 2, hingga: 2, hadiah: '' });
+  o.push({ nama: 'Hadiah Pertama', dari: 1, hingga: 1, hadiah: '' });
   return o;
 }
 function defaultConfig() {
@@ -2848,18 +2855,26 @@ function nextCabutan(store) {
 function effSessions(cfg, reg) {
   var top = Math.min(cfg.total, reg), src = (cfg.sessions || []).slice().sort(function (x, y) { return y.dari - x.dari; }), out = [];
   if (!src.length || top < 1) return out;
-  if (top >= cfg.total) { src.forEach(function (s) { out.push({ nama: s.nama, dari: s.dari, hingga: s.hingga, hadiah: s.hadiah || '' }); }); }
-  else {
-    var last = src[src.length - 1], lastN = Math.min(last.dari - last.hingga + 1, top);
-    var rest = src.slice(0, -1), L = rest.length ? rest[0].dari - rest[0].hingga + 1 : 5, restN = top - lastN, chunks = [], i, cur = top;
-    if (restN % L) chunks.push(restN % L);
-    for (i = 0; i < Math.floor(restN / L); i++) chunks.push(L);
-    chunks.forEach(function (n, idx) {
-      var ri = rest.length - (chunks.length - idx);
-      out.push({ nama: 'Sesi', dari: cur, hingga: cur - n + 1, hadiah: ri >= 0 ? (rest[ri].hadiah || '') : '' }); cur -= n;
-    });
-    if (lastN > 0) out.push({ nama: last.nama, dari: cur, hingga: cur - lastN + 1, hadiah: last.hadiah || '' });
+  if (top >= cfg.total) { src.forEach(function (s) { out.push({ nama: s.nama, dari: s.dari, hingga: s.hingga, hadiah: s.hadiah || '' }); }); return out; }
+  // sesi akhir (satu cabutan setiap satu: Hadiah Ketiga/Kedua/Pertama) dikekalkan; selebihnya dibahagi 5 cabutan setiap sesi
+  var tail = [];
+  while (src.length > 1 && src[src.length - 1].dari === src[src.length - 1].hingga) tail.unshift(src.pop());
+  if (!tail.length) tail = [src.pop()];
+  var tailTot = 0; tail.forEach(function (t) { tailTot += t.dari - t.hingga + 1; });
+  tailTot = Math.min(tailTot, top);
+  var tailOut = [], lo = 1, i;
+  for (i = tail.length - 1; i >= 0 && lo <= tailTot; i--) {
+    var n = Math.min(tail[i].dari - tail[i].hingga + 1, tailTot - lo + 1);
+    tailOut.unshift({ nama: tail[i].nama, dari: lo + n - 1, hingga: lo, hadiah: tail[i].hadiah || '' }); lo += n;
   }
+  var rest = src, L = rest.length ? rest[0].dari - rest[0].hingga + 1 : 5, restN = top - tailTot, chunks = [], cur = top;
+  if (restN % L) chunks.push(restN % L);
+  for (i = 0; i < Math.floor(restN / L); i++) chunks.push(L);
+  chunks.forEach(function (n, idx) {
+    var ri = rest.length - (chunks.length - idx);
+    out.push({ nama: 'Sesi', dari: cur, hingga: cur - n + 1, hadiah: ri >= 0 ? (rest[ri].hadiah || '') : '' }); cur -= n;
+  });
+  tailOut.forEach(function (t) { out.push(t); });
   var k = 0;
   out.forEach(function (s) { if (/^Sesi( \d+)?$/.test(s.nama)) s.nama = 'Sesi ' + (++k); });
   return out;
@@ -2872,6 +2887,7 @@ function migrateConfig(store) {
   }
   // tetapan lalai lama (5 sesi) -> lalai baharu (5 cabutan setiap sesi), hanya jika tiada hadiah sesi diisi
   if (ss.length === 5 && ss[0].dari === 60 && (ss[1].dari === 55 || ss[1].dari === 54) && ss[4].hingga === 1 && !ss.some(function (x) { return x.hadiah; })) c.sessions = defaultSessions();
+  if (ss.length === 12 && ss[11].nama === 'Hadiah Utama' && ss[11].dari === 5 && ss[11].hingga === 1 && !ss.some(function (x) { return x.hadiah; })) c.sessions = defaultSessions();
   if (c.prizes) ['1', '2', '3'].forEach(function (k) { if (c.prizes[k] === 'Hadiah Podium No. ' + k) delete c.prizes[k]; });
 }
 function drawnMap(store) {
@@ -3823,11 +3839,11 @@ async function pgCabutan() {
     $('#pills').innerHTML = SES().map(s => { const done = S.cabutan.filter(c => !c.absent && c.cabutan <= s.dari && c.cabutan >= s.hingga).length === (s.dari - s.hingga + 1); return `<span class="dot ${ses === s ? 'cur' : done ? 'done' : ''}" title="${esc(s.nama)} · ${s.dari}–${s.hingga}"></span>`; }).join('');
     $('#nx').classList.toggle('ready', !n);
     if (!n) {
-      $('#sesi').textContent = '✦ Cabutan Tamat ✦'; $('#cabno').classList.add('hide'); $('#prize').textContent = 'Tahniah kepada semua pemenang!'; $('#go').classList.add('hide'); if (reel.textContent === '--') reel.textContent = '✦';
+      $('#sesi').textContent = ''; $('#cabno').classList.add('hide'); $('#prize').textContent = ''; $('#go').classList.add('hide'); if (reel.textContent === '--') reel.textContent = '✦';
       $('#after').innerHTML = `<a class="btn sm" href="${pageUrl('posterundi')}">Seterusnya › QR Best Dress</a>`; return;
     }
     $('#after').innerHTML = ''; $('#cabno').classList.remove('hide'); $('#go').classList.remove('hide');
-    if (!keep) { $('#sesi').textContent = ses ? ses.nama : 'Cabutan'; $('#cn').textContent = n; $('#prize').textContent = prizeOf(n) ? '🎁 ' + prizeOf(n) : ''; }
+    if (!keep) { $('#sesi').textContent = n === 3 ? 'Hadiah Ketiga' : n === 2 ? 'Hadiah Kedua' : n === 1 ? 'Hadiah Pertama' : ''; $('#prize').classList.remove('tahniah'); $('#cn').textContent = n; $('#prize').textContent = prizeOf(n) ? '🎁 ' + prizeOf(n) : ''; }
     const lastInSes = S.cabutan.length ? sessOf(S.cabutan[S.cabutan.length - 1].cabutan) : null;
     const newSes = S.cabutan.length && ses && lastInSes && lastInSes !== ses;
     $('#go').textContent = '▶ SPIN';
