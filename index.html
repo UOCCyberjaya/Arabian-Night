@@ -3927,8 +3927,8 @@ async function pgResult(cat) {
     let ms = 8000, go = true;
     try {
       if (!(spin.duration > 0)) await new Promise(ok => { spin.addEventListener('loadedmetadata', ok, { once: true }); spin.addEventListener('error', ok, { once: true }); setTimeout(ok, 1500); });
-      if (spin.duration > 0 && isFinite(spin.duration)) ms = Math.min(30000, spin.duration * 1000);
-      spin.currentTime = 0; spin.loop = false; await spin.play();
+      if (spin.duration > 0 && isFinite(spin.duration)) ms = Math.min(30000, Math.max(1500, (spin.duration - spin.currentTime) * 1000));
+      if (spin.paused) { spin.currentTime = 0; spin.loop = false; await spin.play(); }
     } catch (e) {
       if (e && e.name === 'NotAllowedError') {   // pelayar menyekat bunyi: tunggu satu ketikan
         rw.insertAdjacentHTML('beforeend', '<button class="btn" id="tapgo">▶ Ketik untuk mula</button>');
@@ -3948,7 +3948,7 @@ async function pgResult(cat) {
     lastR = R;
     if (!armed) {   // menunggu urus setia menekan butang Dedahkan
       const rw0 = $('#rw');
-      if (rw0 && !$('#rvl')) { rw0.className = 'resw'; rw0.innerHTML = head() + `<button class="btn go rvbtn" id="rvl">✦ Dedahkan Pemenang ✦</button><div class="rtot" id="rt">${tot}</div>`; $('#rvl').onclick = startReveal; }
+      if (rw0 && !$('#rvl')) { rw0.className = 'resw'; rw0.innerHTML = head() + `<button class="btn go rvbtn" id="rvl">✦ Pemenang ✦</button><div class="rtot" id="rt">${tot}</div>`; $('#rvl').onclick = startReveal; }
       else if ($('#rt')) $('#rt').innerHTML = tot;
       return;
     }
@@ -3976,6 +3976,7 @@ async function pgResult(cat) {
   async function startReveal() {
     const b = $('#rvl'); if (b) { b.disabled = true; b.textContent = 'Sila tunggu…'; }
     try { Snd.unlockSfx(); } catch (e) { }
+    try { spin.loop = false; spin.currentTime = 0; const pp = spin.play(); if (pp && pp.catch) pp.catch(() => { }); } catch (e) { }   // spin.mp3 bermula serta-merta semasa butang ditekan
     armed = true;
     let R = lastR; try { const r = await api('results'); if (r.ok) R = r; } catch (e) { }
     render(R || { pengundi: 0, raja: [], permaisuri: [] }, false);
