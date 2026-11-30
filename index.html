@@ -532,6 +532,9 @@ body.split-page .hero .org1,body.split-page .hero .org2{text-align:center}
 .flownav .ib{width:30px!important;height:30px!important;font-size:.95rem}
 .flownav .ib svg{width:15px;height:15px}
 .flownav .ib.qrgo{height:30px!important}
+
+.stopm{position:fixed;right:12px;bottom:12px;z-index:70;border:1px solid var(--gold);background:rgba(20,10,50,.82);color:var(--gold2);font-family:var(--disp);font-weight:700;letter-spacing:.05em;font-size:.8rem;padding:8px 14px;border-radius:999px;cursor:pointer;opacity:.7;transition:opacity .2s}
+.stopm:hover,.stopm:focus{opacity:1}
 </style>
 </head>
 <body>
@@ -3175,6 +3178,9 @@ function handle(store, req, env) {
       var dev = clean(req.dev).slice(0, 40);
       if (dev.length < 8) return err('Peranti tidak sah. Muat semula halaman dan cuba lagi.');
       var vn = toInt(req.voterNo, 0);
+      var isAdm = !!env.pin && String(req.pin == null ? '' : req.pin) === String(env.pin);
+      if (!vn && !isAdm) return err('Sila masukkan No. Bertuah anda (nombor yang anda dapat semasa mendaftar).');
+      if (vn && !store.peserta.some(function (p) { return p.no === vn; })) return err('No. Bertuah tidak dijumpai. Semak semula nombor anda.');
       if (store.undi.some(function (u) { return u.voterNama === dev || (vn && u.voterNo === vn); })) return err('Anda telah mengundi. Terima kasih!', 'dup');
       var r = toInt(req.raja, 0), q = toInt(req.permaisuri, 0);
       if ((!r && candidatesOf(store, 'raja').length) || (!q && candidatesOf(store, 'permaisuri').length)) return err('Sila pilih Sultan DAN Queen sebelum menghantar undi.');
@@ -3377,8 +3383,9 @@ const Snd = (() => {
       if (this._u) return; this._u = true; this.preload();
       [bgm].concat(Object.keys(cache).map(k => cache[k])).forEach(a => { a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.muted = false; if ((a === bgm && want) || a === cur) return; a.pause(); a.currentTime = 0; }).catch(() => { a.muted = false; }); });
     },
-    sfx(key) {
+    sfx(key, loop) {
       this.preload(); this.stopSfx(); const a = cache[key]; if (!a) return;
+      a.loop = !!loop;
       try { a.currentTime = 0; } catch (e) { }
       cur = a; a.onended = () => { if (cur === a) { cur = null; if (this.onEnd) this.onEnd(); } };
       const p = a.play(); if (p && p.catch) p.catch(() => { if (cur === a) { cur = null; if (this.onEnd) this.onEnd(); } });
@@ -3649,7 +3656,7 @@ async function pgUndi() {
   const nameOf = (k) => { const c = L[k].find(x => x.no === sel[k]); return c ? c.nama : ''; };
   $('#card').innerHTML = `<h2>♛ Undian Best Dress ♛</h2><p class="small center">Pilih <b>satu Sultan</b> dan <b>satu Queen</b> (kedua-duanya wajib). Ketik nama untuk memilih, ketik lagi untuk membatalkan. Satu undi bagi setiap peserta.</p>
     <div class="tabs"><button type="button" data-t="raja" class="on">🤴 Sultan <i id="ck_raja"></i></button><button type="button" data-t="perm">👑 Queen <i id="ck_perm"></i></button></div>
-    <input id="fq" placeholder="Cari nama…" autocomplete="off"><div id="vl"></div>
+    ${self || SS.get('pin') ? '' : '<label for="vno" style="margin-top:6px">No. Bertuah anda <b style="color:#ff9ab5">*</b></label><input id="vno" type="number" inputmode="numeric" min="1" max="999" placeholder="cth: 17 (nombor semasa mendaftar)" value="' + esc(LS.get('vno', '')) + '">'}<input id="fq" placeholder="Cari nama…" autocomplete="off"><div id="vl"></div>
     <div class="votebar"><div class="sum" id="sum"></div><button class="btn block" id="sub" type="button">Hantar Undi</button><div id="m"></div></div>`;
   function rows() {
     const f = fq.trim().toLowerCase(), l = L[tab].filter(c => !f || (c.nama + ' ' + c.unit).toLowerCase().includes(f));
@@ -3668,8 +3675,12 @@ async function pgUndi() {
   $('#vl').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target); } };
   $('#sub').onclick = async () => {
     if ((!sel.raja && L.raja.length) || (!sel.perm && L.perm.length)) return $('#m').innerHTML = '<div class="msg err">Sila pilih <b>Sultan</b> DAN <b>Queen</b> sebelum menghantar undi.</div>';
+    const vnEl = $('#vno'), vno = self || (vnEl ? parseInt(vnEl.value, 10) || 0 : 0);
+    if (!vno && !SS.get('pin')) return $('#m').innerHTML = '<div class="msg err">Sila masukkan <b>No. Bertuah</b> anda.</div>';
+    if (vno && vno === sel.raja || vno && vno === sel.perm) return $('#m').innerHTML = '<div class="msg err">Tidak boleh mengundi diri sendiri.</div>';
+    if (vnEl && vno) LS.set('vno', vno);
     $('#sub').disabled = true; $('#sub').textContent = 'Menghantar…'; $('#m').innerHTML = '';
-    const r = await api('vote', { dev, voterNo: self || '', raja: sel.raja || '', permaisuri: sel.perm || '' });
+    const r = await api('vote', { dev, voterNo: SS.get('pin') ? '' : (vno || ''), raja: sel.raja || '', permaisuri: sel.perm || '' });
     if (r.ok || r.code === 'dup') { LS.set('voted', true); FX.burst(innerWidth / 2, innerHeight / 2, 100, 9); thanks(r.ok ? 'Terima kasih!' : 'Sudah mengundi'); }
     else { $('#sub').disabled = false; $('#sub').textContent = 'Hantar Undi'; $('#m').innerHTML = `<div class="msg err">${esc(r.error)}</div>`; }
   };
@@ -3967,7 +3978,7 @@ async function pgResult(cat) {
   await needAdmin();
   const isQ = cat === 'permaisuri', title = isQ ? 'Queen of the Night' : 'Sultan of the Night', icon = isQ ? '👑' : '🤴', page = isQ ? 'queen' : 'sultan';
   Snd.preload();
-  const fotos = {}; let key = '', first = true, busy = false, revealing = false, later = null, armed = false, lastR = null;
+  const fotos = {}; let key = '', first = true, busy = false, revealing = false, later = null, armed = false, lastR = null, fxLoop = null;
   app.innerHTML = `<div class="resw" id="rw"></div>${flowNav(page)}`;
   api('setConfig', { config: { voteOpen: false } });   // undian ditutup apabila keputusan dipaparkan
   const winners = R => { const l = R[cat]; return (!l.length || !l[0].undi) ? [] : l.filter(c => c.undi === l[0].undi).slice(0, 3); };
@@ -4026,9 +4037,17 @@ async function pgResult(cat) {
       (W.length ? `<div class="rrow">${W.map(c => `<div class="rw ${now ? 'pop' : ''}"><div class="phw">${now ? '<i class="shock"></i><i class="shock s2"></i>' : ''}${fotos[c.no] ? `<img class="ph" src="${fotos[c.no]}" alt="">` : `<div class="ph">${esc(c.nama.charAt(0))}</div>`}</div><div class="nm">${now ? splitName(c.nama) : esc(c.nama)}</div><div class="un">${esc(c.unit)}</div><div class="rv"><b data-n="${c.undi}">${now ? 0 : c.undi}</b>undi</div></div>`).join('')}</div>` : '<div class="rwait">Menunggu undi…</div>') +
       `<div class="rtot" id="rt">${tot}</div>`;
     if (W.length && now) {
-      try { Snd.unlockSfx(); Snd.sfx('menang'); } catch (e) { }
+      try { Snd.unlockSfx(); Snd.sfx('menang', true); } catch (e) { }
       rw.insertAdjacentHTML('beforeend', '<div class="flash"></div>');
       FX.big(); FX.coins(); FX.cannon(); setTimeout(() => FX.cannon(), 1300);
+      // muzik kemenangan berulang sehingga operator LED menekan Henti Muzik; efek terus berjalan
+      if (!$('#stopm')) document.body.insertAdjacentHTML('beforeend', '<button class="stopm noprint" id="stopm" type="button">🔇 Henti Muzik</button>');
+      const sm = $('#stopm'); if (sm) sm.onclick = () => { try { Snd.stopSfx(); } catch (e) { } sm.remove(); };
+      if (fxLoop) clearInterval(fxLoop); let tk = 0;
+      fxLoop = every(() => { if (!$('#rw .phw')) return; tk++; const r = $('#rw .phw').getBoundingClientRect();
+        FX.gold(r.left + r.width / 2, r.top + r.height / 2, 30);
+        FX.burst(innerWidth * (.1 + Math.random() * .8), innerHeight * (.12 + Math.random() * .4), 45, 9);
+        if (tk % 5 === 0) FX.cannon(); if (tk % 7 === 0) FX.coins(); }, 1400);
       const ep = EPOCH, ph = rw.querySelector('.phw'), bx = ph ? ph.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
       for (let i = 0; i < 8; i++) setTimeout(() => { if (ep === EPOCH) FX.gold(bx.left + bx.width / 2, bx.top + bx.height / 2, 46); }, 700 + i * 650);
       rw.querySelectorAll('b[data-n]').forEach(el => { const n = +el.dataset.n, t0 = performance.now(); const st = t => { if (ep !== EPOCH || !el.isConnected) return; const f = Math.min(1, (t - t0 - 1400) / 1600); el.textContent = Math.round(n * Math.max(0, f)); if (f < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
@@ -4055,13 +4074,16 @@ function leavePage() {
   EPOCH++;
   while (CLEAN.length) { try { CLEAN.pop()(); } catch (e) { } }
   try { Snd.onEnd = null; Snd.stopSfx(); Snd.spinMusic(false); } catch (e) { }
-  document.querySelectorAll('.modal,.backdash').forEach(n => n.remove());
+  document.querySelectorAll('.modal,.backdash,.admhome,.stopm').forEach(n => n.remove());
   document.body.className = ''; document.body.style.overflowY = ''; app.style.zoom = ''; app.innerHTML = '';
   window.scrollTo(0, 0);
 }
 function runPage() {
   const f = ROUTES[pageOf()] || pgDaftar;
   if (f === pgDashboard && document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) { } }
+  if ((f === pgDaftar || f === pgUndi) && SS.get('pin')) {   // urus setia sahaja (PIN dalam sesi): peserta biasa tidak nampak
+    document.body.insertAdjacentHTML('beforeend', `<div class="flownav fl admhome noprint"><a class="ib hm" href="${pageUrl('dashboard')}" title="Kembali ke Dashboard"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></div>`);
+  }
   Promise.resolve().then(f).catch(e => { console.error(e); app.innerHTML = `<section class="card"><h2>Ralat</h2><p>${esc(e.message || e)}</p></section>`; });
 }
 function navigate(href, push) {
