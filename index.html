@@ -506,6 +506,8 @@ body.split-page .hero .org1,body.split-page .hero .org2{text-align:center}
 .qrfab{position:fixed;right:14px;bottom:14px;z-index:60;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(18,10,48,.88);color:var(--gold);font-family:var(--disp);font-weight:700;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;opacity:.55;transition:opacity .15s}
 .qrfab:hover,.qrfab:focus{opacity:1}
 .qrfab.ready{opacity:1;background:var(--gold);color:#2a1659}
+
+.selfrow{grid-template-columns:1fr!important;justify-items:center;text-align:center}
 </style>
 </head>
 <body>
@@ -3502,10 +3504,11 @@ async function pgDaftar() {
     $('#card').innerHTML = `<h2>Pendaftaran Peserta</h2><div id="quota"></div>
     <form id="f" autocomplete="off" novalidate><label for="nama">Nama Penuh</label><input id="nama" placeholder="cth: Ahmad bin Abdullah" maxlength="80" autocapitalize="words" autocorrect="off" enterkeyhint="next" value="${esc(pre.nama || '')}">
     <label for="unit">Unit</label><select id="unit"><option value="">— Pilih unit —</option>${unitOptions()}</select>
-    <div class="selfrow"><div><label>Selfie <b style="color:#ff9ab5">*</b></label><button type="button" class="selfie" id="selfbtn" aria-label="Ambil selfie">${pre.foto ? `<img src="${pre.foto}" alt="">` : '<span>📸<small>Ambil<br>selfie</small></span>'}</button><input type="file" id="selfin" accept="image/*" capture="user" hidden></div>
-    <div><label>Jantina</label><div class="gen" id="gen"><label class="gopt"><input type="radio" name="jt" value="L" ${pre.jantina === 'L' ? 'checked' : ''}><span>♂ Lelaki</span></label><label class="gopt"><input type="radio" name="jt" value="P" ${pre.jantina === 'P' ? 'checked' : ''}><span>♀ Perempuan</span></label></div></div></div>
+    <label for="jantina">Jantina</label><select id="jantina"><option value="">— Pilih jantina —</option><option value="L">♂ Lelaki</option><option value="P">♀ Perempuan</option></select>
+    <div class="selfrow"><div><label>Selfie <b style="color:#ff9ab5">*</b></label><button type="button" class="selfie" id="selfbtn" aria-label="Ambil selfie">${pre.foto ? `<img src="${pre.foto}" alt="">` : '<span>📸<small>Ambil<br>selfie</small></span>'}</button><input type="file" id="selfin" accept="image/*" capture="user" hidden></div></div>
     <button class="btn block" id="sub" type="submit">✦ Dapatkan No. Bertuah ✦</button><div id="m">${pre.error ? `<div class="msg err">${esc(pre.error)}</div>` : ''}</div></form>`;
     if (pre.unit) $('#unit').value = pre.unit;
+    if (pre.jantina) $('#jantina').value = pre.jantina;
     let foto = pre.foto || '';
     $('#selfbtn').onclick = () => $('#selfin').click();
     $('#selfin').onchange = async e => {
@@ -3516,7 +3519,7 @@ async function pgDaftar() {
     quota(); prime();
     $('#f').onsubmit = async e => {
       e.preventDefault();
-      const nama = $('#nama').value.trim(), unit = $('#unit').value, jantina = ($('input[name=jt]:checked') || {}).value || '';
+      const nama = $('#nama').value.trim(), unit = $('#unit').value, jantina = $('#jantina').value || '';
       if (nama.length < 3) return $('#m').innerHTML = '<div class="msg err">Sila masukkan nama penuh anda.</div>';
       if (!unit) return $('#m').innerHTML = '<div class="msg err">Sila pilih unit anda.</div>';
       if (!jantina) return $('#m').innerHTML = '<div class="msg err">Sila pilih jantina anda.</div>';
