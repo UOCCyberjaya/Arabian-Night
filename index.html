@@ -2,6 +2,7 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://script.google.com" crossorigin><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="dns-prefetch" href="https://script.google.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#120b36">
 <meta name="format-detection" content="telephone=no">
@@ -76,7 +77,7 @@ body.stage #app{max-width:none;padding:0}
 .foot .f1{font-family:var(--disp);font-weight:700;font-size:clamp(.85rem,3.6vw,1.05rem);letter-spacing:2.5px;text-transform:uppercase;margin-top:10px;background:linear-gradient(180deg,#fff,#ffe9a8 55%,#f2c14e);-webkit-background-clip:text;background-clip:text;color:transparent}
 .foot .f2{font-family:var(--ar);font-size:1.15rem;letter-spacing:5px;color:var(--teal);margin-top:2px}
 @keyframes fadeIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
-#app{animation:fadeO .16s ease both}@keyframes fadeO{from{opacity:0}to{opacity:1}}.fadein{animation:fadeIn .35s ease both}
+#app{animation:fadeO .08s ease both}@keyframes fadeO{from{opacity:0}to{opacity:1}}.fadein{animation:fadeIn .35s ease both}
 /* maklumat majlis */
 .org{margin:14px auto 0;max-width:460px}
 .oline{display:flex;align-items:center;gap:10px;color:var(--gold)}
@@ -370,7 +371,7 @@ body.cmp .card.big{content-visibility:auto;contain-intrinsic-size:auto 500px}
 /* ===== Menu sisi ===== */
 .mbtn{position:fixed;left:10px;top:10px;z-index:90;display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:rgba(18,10,48,.92);color:var(--gold);font-family:var(--disp);font-weight:700;letter-spacing:1.5px;font-size:.8rem;text-transform:uppercase;cursor:pointer}
 .mbtn svg{width:20px;height:20px}
-.side{position:fixed;left:0;top:0;bottom:0;width:96px;z-index:80;background:rgba(18,10,48,.97);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:62px 0 12px;overflow-y:auto;transform:translateX(-102%);transition:transform .16s ease}
+.side{position:fixed;left:0;top:0;bottom:0;width:96px;z-index:80;background:rgba(18,10,48,.97);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:62px 0 12px;overflow-y:auto;transform:translateX(-102%);transition:transform .12s ease}
 body.menu-open .side{transform:none}
 .side a{display:flex;flex-direction:column;align-items:center;gap:5px;padding:13px 4px;font-size:.72rem;line-height:1.15;color:#fff;text-decoration:none;text-align:center;border-left:3px solid transparent;border-top:1px solid rgba(255,255,255,.06)}
 .side a i{font-style:normal;font-size:1.55rem;line-height:1}
@@ -501,6 +502,10 @@ body.split-page .hero .org1,body.split-page .hero .org2{text-align:center}
 
 .flownav .ib.qrgo{width:auto;height:42px;padding:0 16px;border-radius:999px;display:flex;align-items:center;gap:8px;font-size:.78rem;font-family:var(--disp);font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:1;color:var(--gold)}
 .flownav .ib.qrgo svg{width:18px;height:18px}
+
+.qrfab{position:fixed;right:14px;bottom:14px;z-index:60;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(18,10,48,.88);color:var(--gold);font-family:var(--disp);font-weight:700;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;opacity:.55;transition:opacity .15s}
+.qrfab:hover,.qrfab:focus{opacity:1}
+.qrfab.ready{opacity:1;background:var(--gold);color:#2a1659}
 </style>
 </head>
 <body>
@@ -3418,8 +3423,9 @@ function flowNav(cur) {
   const n = NAVMAP[cur] || {};
   const left = (n.prev ? `<a class="ib" href="${pageUrl(n.prev)}" title="${n.prev === 'cabutan' ? 'Sambung Cabutan Bertuah' : 'Kembali'}">${ARW.l}</a>` : '') +
     (n.next ? `<a class="ib nx" id="nx" href="${pageUrl(n.next)}" title="Seterusnya">${ARW.r}</a>` : '') +
-    (n.qr ? `<a class="ib nx qrgo" id="nx" href="${pageUrl(n.qr)}" title="Papar QR Best Dress">✨ QR Best Dress ${ARW.r}</a>` : '');
-  return `<div class="flownav fl noprint">${left}</div><div class="flownav fr noprint"><button class="ib" onclick="toggleFull()" title="Skrin penuh">⛶</button></div>`;
+    '';
+  const fab = n.qr ? `<a class="qrfab noprint" id="nx" href="${pageUrl(n.qr)}" title="Papar QR Best Dress di skrin LED">✨ QR Best Dress</a>` : '';
+  return `${fab}<div class="flownav fl noprint">${left}</div><div class="flownav fr noprint"><button class="ib" onclick="toggleFull()" title="Skrin penuh">⛶</button></div>`;
 }
 function unitOptions() { return UNITS.map(u => `<option>${esc(u)}</option>`).join(''); }
 
@@ -3815,6 +3821,8 @@ async function pgDashboard() {
   }
   draw(); refresh();
   every(() => { if (document.hidden) return; if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return; refresh(); }, 8000);
+  const warm = async () => { if (document.hidden) return; const r = await api('drawState'); if (r && r.ok) { try { SS.set('drawS', JSON.stringify(r)); } catch (e) { } } };
+  setTimeout(warm, 1500); every(warm, 30000);
   every(() => api('ping'), 240000);
 }
 
@@ -3870,7 +3878,7 @@ async function pgCabutan() {
     const nxb = $('#nx'); if (nxb) nxb.classList.toggle('ready', !n);
     if (!n) {
       $('#sesi').textContent = ''; $('#cabno').classList.add('hide'); $('#prize').textContent = ''; $('#go').classList.add('hide'); if (reel.textContent === '--') reel.textContent = '✦';
-      $('#after').innerHTML = `<a class="btn sm" href="${pageUrl('posterundi')}">Seterusnya › QR Best Dress</a>`; return;
+      $('#after').innerHTML = ''; return;
     }
     $('#after').innerHTML = ''; $('#cabno').classList.remove('hide'); $('#go').classList.remove('hide');
     if (!keep) { $('#sesi').textContent = n === 3 ? 'Hadiah Ketiga' : n === 2 ? 'Hadiah Kedua' : n === 1 ? 'Hadiah Pertama' : ''; $('#prize').classList.remove('tahniah'); $('#cn').textContent = n; $('#prize').textContent = prizeOf(n) ? '🎁 ' + prizeOf(n) : ''; }
