@@ -498,6 +498,9 @@ body.split-page .hero{text-align:center;width:100%}
 body.split-page .hero .org{text-align:center;margin-left:auto!important;margin-right:auto!important}
 body.split-page .hero .org1,body.split-page .hero .org2{text-align:center}
 @media(max-width:899px){body.split-page .col{max-width:540px;margin:0 auto;width:100%}}
+
+.flownav .ib.qrgo{width:auto;height:42px;padding:0 16px;border-radius:999px;display:flex;align-items:center;gap:8px;font-size:.78rem;font-family:var(--disp);font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:1;color:var(--gold)}
+.flownav .ib.qrgo svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -3409,8 +3412,14 @@ const FLOW = ['poster', 'cabutan', 'posterundi', 'queen', 'sultan'];
 const flowPrev = c => FLOW[FLOW.indexOf(c) - 1] || 'dashboard';
 const flowNext = c => FLOW[FLOW.indexOf(c) + 1] || 'dashboard';
 const ARW = { l: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg>', r: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>' };
+// Paparan LED: tiada butang ke Dashboard. Cabutan -> (butang QR Best Dress, boleh pada pertengahan sesi) -> kembali ke Cabutan untuk sambung.
+const NAVMAP = { poster: { next: 'cabutan' }, cabutan: { qr: 'posterundi' }, posterundi: { prev: 'cabutan', next: 'queen' }, queen: { prev: 'posterundi', next: 'sultan' }, sultan: { prev: 'queen' } };
 function flowNav(cur) {
-  return `<div class="flownav fl noprint"><a class="ib" href="${pageUrl(flowPrev(cur))}" title="Kembali">${ARW.l}</a><a class="ib nx" id="nx" href="${pageUrl(flowNext(cur))}" title="Seterusnya">${ARW.r}</a></div><div class="flownav fr noprint"><button class="ib" onclick="toggleFull()" title="Skrin penuh">⛶</button></div>`;
+  const n = NAVMAP[cur] || {};
+  const left = (n.prev ? `<a class="ib" href="${pageUrl(n.prev)}" title="${n.prev === 'cabutan' ? 'Sambung Cabutan Bertuah' : 'Kembali'}">${ARW.l}</a>` : '') +
+    (n.next ? `<a class="ib nx" id="nx" href="${pageUrl(n.next)}" title="Seterusnya">${ARW.r}</a>` : '') +
+    (n.qr ? `<a class="ib nx qrgo" id="nx" href="${pageUrl(n.qr)}" title="Papar QR Best Dress">✨ QR Best Dress ${ARW.r}</a>` : '');
+  return `<div class="flownav fl noprint">${left}</div><div class="flownav fr noprint"><button class="ib" onclick="toggleFull()" title="Skrin penuh">⛶</button></div>`;
 }
 function unitOptions() { return UNITS.map(u => `<option>${esc(u)}</option>`).join(''); }
 
@@ -3858,7 +3867,7 @@ async function pgCabutan() {
   function paint(keep) {
     const n = S.next, ses = n ? sessOf(n) : null;
     $('#pills').innerHTML = SES().map(s => { const done = S.cabutan.filter(c => !c.absent && c.cabutan <= s.dari && c.cabutan >= s.hingga).length === (s.dari - s.hingga + 1); return `<span class="dot ${ses === s ? 'cur' : done ? 'done' : ''}" title="${esc(s.nama)} · ${s.dari}–${s.hingga}"></span>`; }).join('');
-    $('#nx').classList.toggle('ready', !n);
+    const nxb = $('#nx'); if (nxb) nxb.classList.toggle('ready', !n);
     if (!n) {
       $('#sesi').textContent = ''; $('#cabno').classList.add('hide'); $('#prize').textContent = ''; $('#go').classList.add('hide'); if (reel.textContent === '--') reel.textContent = '✦';
       $('#after').innerHTML = `<a class="btn sm" href="${pageUrl('posterundi')}">Seterusnya › QR Best Dress</a>`; return;
