@@ -318,9 +318,9 @@ body.fit .gopt span{padding:9px 6px}
 /* halaman keputusan Queen / Sultan (skrin LED) */
 body.res{overflow:hidden;height:100dvh}
 body.res #app{max-width:none!important;padding:0!important;height:100dvh;animation:none}
-.resw{position:relative;overflow:hidden;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;text-align:center;padding:1.5vh 3vw;--ps:min(28vh,50vw)}
+.resw{position:relative;overflow:hidden;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;text-align:center;padding:1.5vh 3vw;--ps:min(35vh,58vw)}
 .resw>*:not(.rays){position:relative;z-index:1}
-.resw.n2{--ps:min(25vh,28vw)}.resw.n3{--ps:min(21vh,22vw)}
+.resw.n2{--ps:min(30vh,31vw)}.resw.n3{--ps:min(24vh,25vw)}
 .rtop{font-size:min(10vh,9.5vw)!important;margin:0!important;line-height:1.02;letter-spacing:.05em}
 .rcrown{font-size:min(6.5vh,9vw);line-height:1;animation:crowndrop 1.1s cubic-bezier(.2,1.5,.4,1) both,floaty 3s 1.1s ease-in-out infinite;filter:drop-shadow(0 0 25px rgba(242,193,78,.8))}
 @keyframes crowndrop{0%{transform:translateY(-14vh) scale(.3) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
@@ -508,6 +508,25 @@ body.split-page .hero .org1,body.split-page .hero .org2{text-align:center}
 .qrfab.ready{opacity:1;background:var(--gold);color:#2a1659}
 
 .selfrow{grid-template-columns:1fr!important;justify-items:center;text-align:center}
+
+/* suspens & pendedahan gempak */
+.resw.tense .ph.q{animation:qpulse .6s ease-in-out infinite alternate,shake .35s linear infinite}
+@keyframes shake{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-.5vh,.3vh) rotate(-1.2deg)}75%{transform:translate(.5vh,-.3vh) rotate(1.2deg)}}
+.resw.tense .rays{opacity:1;animation:spinrays 6s linear infinite}
+.dots i{font-style:normal;display:inline-block;margin:0 1vh;color:var(--gold);animation:dotb 1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+@keyframes dotb{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-1.2vh);opacity:1}}
+.flash{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 55%,#fff 0,rgba(255,233,168,.85) 30%,rgba(255,215,94,.2) 65%,transparent 80%);animation:flashout 1.5s ease-out forwards}
+@keyframes flashout{0%{opacity:1}100%{opacity:0}}
+.shock{position:absolute;inset:0;border-radius:50%;border:1vh solid #fff3c4;pointer-events:none;opacity:0;animation:shockw 1.6s .15s ease-out forwards;box-shadow:0 0 6vh rgba(255,215,94,.9)}
+.shock.s2{animation-delay:.45s;border-color:#c77dff}
+@keyframes shockw{0%{transform:scale(.6);opacity:1}100%{transform:scale(5);opacity:0}}
+.rw.pop .nm{animation:none!important}
+.wd{display:inline-block;white-space:nowrap}
+.rw.pop .nm .ch{display:inline-block;animation:chin .7s calc(.9s + var(--i)*45ms) cubic-bezier(.2,1.6,.4,1) both}
+@keyframes chin{0%{transform:translateY(5vh) scale(.2) rotate(18deg);opacity:0;filter:blur(8px)}100%{transform:none;opacity:1;filter:none}}
+.rw.pop .ph{animation:winpop 1.3s cubic-bezier(.2,1.3,.4,1) both,winglow 2.2s 1.4s ease-in-out infinite alternate}
+@keyframes winglow{from{box-shadow:0 0 5vh rgba(242,193,78,.8),0 0 12vh rgba(199,125,255,.45)}to{box-shadow:0 0 9vh rgba(255,233,168,1),0 0 20vh rgba(199,125,255,.8)}}
 </style>
 </head>
 <body>
@@ -3336,6 +3355,7 @@ const FX = (() => {
     big() { init(); const W = innerWidth, H = innerHeight; for (let i = 0; i < 9; i++) setTimeout(() => burst(W * (.1 + Math.random() * .8), H * (.15 + Math.random() * .4), 70, 9), i * 260); },
     coins() { init(); for (let i = 0; i < 120; i++) setTimeout(() => { parts.push({ x: Math.random() * innerWidth, y: -20, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, g: .1, life: 260, c: '#f2c14e', w: 7 + Math.random() * 8, h: 0, r: Math.random() * 6, vr: .12 + Math.random() * .2, t: 'coin' }); if (!run) { run = true; loop(); } }, i * 40); },
     gold(x, y, n) { init(); for (let i = 0; i < (n || 40); i++) { const a = Math.random() * 6.283, v = 3 + Math.random() * 9; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, g: .12, life: 70 + Math.random() * 50, c: ['#ffe9a8', '#ffd75e', '#fff', '#c77dff'][i % 4], w: 7 + Math.random() * 12, h: 0, r: Math.random() * 6, vr: (Math.random() - .5) * .3, t: 'star' }); } if (!run) { run = true; loop(); } },
+    cannon() { init(); const W = innerWidth, H = innerHeight; for (let side = 0; side < 2; side++) for (let i = 0; i < 70; i++) parts.push({ x: side ? W + 5 : -5, y: H * .95, vx: (side ? -1 : 1) * (6 + Math.random() * 12), vy: -(12 + Math.random() * 15), g: .26, life: 120 + Math.random() * 60, c: cols[i % cols.length], w: 6 + Math.random() * 7, h: 9 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - .5) * .5 }); if (!run) { run = true; loop(); } },
     rain() { init(); for (let i = 0; i < 90; i++) setTimeout(() => burst(Math.random() * innerWidth, -10, 2, 2), i * 30); }
   };
 })();
@@ -3947,28 +3967,32 @@ async function pgResult(cat) {
   const winners = R => { const l = R[cat]; return (!l.length || !l[0].undi) ? [] : l.filter(c => c.undi === l[0].undi).slice(0, 3); };
   const spin = new Audio(BGM_FILE); spin.preload = 'auto';
   CLEAN.push(() => { try { spin.pause(); } catch (e) { } });
+  const splitName = n => esc(n).split(' ').map(w => `<span class="wd">${[...w].map((ch, i) => `<span class="ch" style="--i:${i}">${ch}</span>`).join('')}</span>`).join(' ');
   const head = () => `<h1 class="title rtop"><span class="gl" data-text="Arabian Night">Arabian Night</span></h1><div class="rcrown">${icon}</div><div class="rtitle"><span class="gl" data-text="${title}">${title}</span></div>`;
   // Suspens: spin.mp3 dimainkan sepanjang tempohnya, nama calon berputar, kemudian pemenang diumumkan.
   async function suspense(R) {
     revealing = true;
-    const names = R[cat].map(c => c.nama), rw = $('#rw');
-    rw.className = 'resw';
-    rw.innerHTML = head() + `<div class="rrow"><div class="rw"><div class="phw"><div class="ph q">?</div></div><div class="nm" id="sn">…</div></div></div><div class="rwait">Siapakah pemenangnya?</div>`;
+    const rw = $('#rw');
+    rw.className = 'resw tense';
+    rw.innerHTML = '<div class="rays"></div>' + head() + `<div class="rrow"><div class="rw"><div class="phw"><div class="ph q">?</div></div><div class="nm dots"><i>•</i><i>•</i><i>•</i></div></div></div><div class="rwait">Siapakah pemenangnya?</div>`;
     const W0 = winners(R); W0.forEach(c => { if (fotos[c.no] === undefined) api('foto', { no: c.no }).then(r => { fotos[c.no] = r.ok ? r.foto : ''; }); });
-    let ms = 8000, go = true;
+    let ms = 8000;
     try {
       if (!(spin.duration > 0)) await new Promise(ok => { spin.addEventListener('loadedmetadata', ok, { once: true }); spin.addEventListener('error', ok, { once: true }); setTimeout(ok, 1500); });
-      if (spin.duration > 0 && isFinite(spin.duration)) ms = Math.min(30000, Math.max(1500, (spin.duration - spin.currentTime) * 1000));
-      if (spin.paused) { spin.currentTime = 0; spin.loop = false; await spin.play(); }
+      if (spin.duration > 0 && isFinite(spin.duration)) ms = Math.min(240000, Math.max(1500, (spin.duration - spin.currentTime) * 1000));
+      if (spin.paused && !spin.ended) { spin.currentTime = 0; spin.loop = false; await spin.play(); }
     } catch (e) {
       if (e && e.name === 'NotAllowedError') {   // pelayar menyekat bunyi: tunggu satu ketikan
         rw.insertAdjacentHTML('beforeend', '<button class="btn" id="tapgo">▶ Ketik untuk mula</button>');
         await new Promise(ok => { $('#tapgo').onclick = ok; }); const tb = $('#tapgo'); if (tb) tb.remove();
-        try { spin.currentTime = 0; await spin.play(); } catch (e2) { ms = 5000; }
+        try { spin.currentTime = 0; await spin.play(); if (spin.duration > 0 && isFinite(spin.duration)) ms = spin.duration * 1000; } catch (e2) { ms = 5000; }
       } else ms = 5000;
     }
-    const t = every(() => { const e = $('#sn'); if (e && names.length) e.textContent = names[Math.floor(Math.random() * names.length)]; }, 90);
-    await sleep(ms);
+    // percikan emas makin rancak semasa lagu bermain
+    const ep = EPOCH; let n = 0;
+    const t = every(() => { const ph = $('#rw .phw'); if (!ph || ep !== EPOCH) return; const r = ph.getBoundingClientRect(); n++; FX.gold(r.left + r.width / 2, r.top + r.height / 2, Math.min(34, 6 + n * 2)); }, 900);
+    // tunggu spin.mp3 benar-benar tamat (dengan had keselamatan)
+    await new Promise(ok => { let d = false; const fin = () => { if (!d) { d = true; ok(); } }; spin.addEventListener('ended', fin, { once: true }); setTimeout(fin, ms + 2500); });
     clearInterval(t); try { spin.pause(); } catch (e) { }
     revealing = false;
     const L = later || R; later = null; key = ''; await render(L, true);
@@ -3986,18 +4010,19 @@ async function pgResult(cat) {
     if (revealing) { later = R; return; }
     if (first && W.length && !now) { first = false; return suspense(R); }
     if (first && !W.length && !now) { /* belum ada undi */ }
-    if (k === key && $('#rt')) { $('#rt').innerHTML = tot; return; }
+    if (k === key && $('#rt') && (W.length || !$('#rvl'))) { $('#rt').innerHTML = tot; return; }
     if (busy) return; busy = true;
     await Promise.all(W.filter(c => fotos[c.no] === undefined).map(async c => { let r = await api('foto', { no: c.no }); if (!(r.ok && r.foto)) { await sleep(1200); r = await api('foto', { no: c.no }); } fotos[c.no] = r.ok ? r.foto : ''; }));
     const was = key; key = k; busy = false;
     const rw = $('#rw'); if (!rw) return;
     rw.className = 'resw' + (W.length > 1 ? ' n' + W.length : '');
     rw.innerHTML = (W.length ? '<div class="rays"></div>' : '') + head() + (W.length > 1 ? '<div class="rwait">✦ Seri ✦</div>' : '') +
-      (W.length ? `<div class="rrow">${W.map(c => `<div class="rw ${now ? 'pop' : ''}"><div class="phw">${fotos[c.no] ? `<img class="ph" src="${fotos[c.no]}" alt="">` : `<div class="ph">${esc(c.nama.charAt(0))}</div>`}</div><div class="nm">${esc(c.nama)}</div><div class="un">${esc(c.unit)}</div><div class="rv"><b data-n="${c.undi}">${now ? 0 : c.undi}</b>undi</div></div>`).join('')}</div>` : '<div class="rwait">Menunggu undi…</div>') +
+      (W.length ? `<div class="rrow">${W.map(c => `<div class="rw ${now ? 'pop' : ''}"><div class="phw">${now ? '<i class="shock"></i><i class="shock s2"></i>' : ''}${fotos[c.no] ? `<img class="ph" src="${fotos[c.no]}" alt="">` : `<div class="ph">${esc(c.nama.charAt(0))}</div>`}</div><div class="nm">${now ? splitName(c.nama) : esc(c.nama)}</div><div class="un">${esc(c.unit)}</div><div class="rv"><b data-n="${c.undi}">${now ? 0 : c.undi}</b>undi</div></div>`).join('')}</div>` : '<div class="rwait">Menunggu undi…</div>') +
       `<div class="rtot" id="rt">${tot}</div>`;
     if (W.length && now) {
       try { Snd.unlockSfx(); Snd.sfx('menang'); } catch (e) { }
-      FX.big(); FX.coins();
+      rw.insertAdjacentHTML('beforeend', '<div class="flash"></div>');
+      FX.big(); FX.coins(); FX.cannon(); setTimeout(() => FX.cannon(), 1300);
       const ep = EPOCH, ph = rw.querySelector('.phw'), bx = ph ? ph.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
       for (let i = 0; i < 8; i++) setTimeout(() => { if (ep === EPOCH) FX.gold(bx.left + bx.width / 2, bx.top + bx.height / 2, 46); }, 700 + i * 650);
       rw.querySelectorAll('b[data-n]').forEach(el => { const n = +el.dataset.n, t0 = performance.now(); const st = t => { if (ep !== EPOCH || !el.isConnected) return; const f = Math.min(1, (t - t0 - 1400) / 1600); el.textContent = Math.round(n * Math.max(0, f)); if (f < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
