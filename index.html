@@ -527,6 +527,11 @@ body.split-page .hero .org1,body.split-page .hero .org2{text-align:center}
 @keyframes chin{0%{transform:translateY(5vh) scale(.2) rotate(18deg);opacity:0;filter:blur(8px)}100%{transform:none;opacity:1;filter:none}}
 .rw.pop .ph{animation:winpop 1.3s cubic-bezier(.2,1.3,.4,1) both,winglow 2.2s 1.4s ease-in-out infinite alternate}
 @keyframes winglow{from{box-shadow:0 0 5vh rgba(242,193,78,.8),0 0 12vh rgba(199,125,255,.45)}to{box-shadow:0 0 9vh rgba(255,233,168,1),0 0 20vh rgba(199,125,255,.8)}}
+
+.flownav{gap:6px;top:8px}.flownav.fl{left:8px}.flownav.fr{right:8px}
+.flownav .ib{width:30px!important;height:30px!important;font-size:.95rem}
+.flownav .ib svg{width:15px;height:15px}
+.flownav .ib.qrgo{height:30px!important}
 </style>
 </head>
 <body>
@@ -3443,7 +3448,8 @@ const ARW = { l: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" st
 const NAVMAP = { poster: { prev: 'dashboard', next: 'cabutan' }, cabutan: { qr: 'posterundi' }, posterundi: { prev: 'cabutan', next: 'queen' }, queen: { prev: 'posterundi', next: 'sultan' }, sultan: { prev: 'queen' } };
 function flowNav(cur) {
   const n = NAVMAP[cur] || {};
-  const left = (n.prev ? `<a class="ib" href="${pageUrl(n.prev)}" title="${n.prev === 'cabutan' ? 'Sambung Cabutan Bertuah' : n.prev === 'dashboard' ? 'Kembali ke Dashboard' : 'Kembali'}">${ARW.l}</a>` : '') +
+  const home = n.prev === 'dashboard' ? '' : `<a class="ib hm" href="${pageUrl('dashboard')}" title="Kembali ke Dashboard"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>`;
+  const left = home + (n.prev ? `<a class="ib" href="${pageUrl(n.prev)}" title="${n.prev === 'cabutan' ? 'Sambung Cabutan Bertuah' : n.prev === 'dashboard' ? 'Kembali ke Dashboard' : 'Kembali'}">${ARW.l}</a>` : '') +
     (n.next ? `<a class="ib nx" id="nx" href="${pageUrl(n.next)}" title="Seterusnya">${ARW.r}</a>` : '') +
     '';
   const fab = n.qr ? `<a class="qrfab noprint" id="nx" href="${pageUrl(n.qr)}" title="Papar QR Best Dress di skrin LED">✨ QR Best Dress</a>` : '';
