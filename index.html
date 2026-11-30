@@ -3418,10 +3418,10 @@ const flowPrev = c => FLOW[FLOW.indexOf(c) - 1] || 'dashboard';
 const flowNext = c => FLOW[FLOW.indexOf(c) + 1] || 'dashboard';
 const ARW = { l: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg>', r: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>' };
 // Paparan LED: tiada butang ke Dashboard. Cabutan -> (butang QR Best Dress, boleh pada pertengahan sesi) -> kembali ke Cabutan untuk sambung.
-const NAVMAP = { poster: { next: 'cabutan' }, cabutan: { qr: 'posterundi' }, posterundi: { prev: 'cabutan', next: 'queen' }, queen: { prev: 'posterundi', next: 'sultan' }, sultan: { prev: 'queen' } };
+const NAVMAP = { poster: { prev: 'dashboard', next: 'cabutan' }, cabutan: { qr: 'posterundi' }, posterundi: { prev: 'cabutan', next: 'queen' }, queen: { prev: 'posterundi', next: 'sultan' }, sultan: { prev: 'queen' } };
 function flowNav(cur) {
   const n = NAVMAP[cur] || {};
-  const left = (n.prev ? `<a class="ib" href="${pageUrl(n.prev)}" title="${n.prev === 'cabutan' ? 'Sambung Cabutan Bertuah' : 'Kembali'}">${ARW.l}</a>` : '') +
+  const left = (n.prev ? `<a class="ib" href="${pageUrl(n.prev)}" title="${n.prev === 'cabutan' ? 'Sambung Cabutan Bertuah' : n.prev === 'dashboard' ? 'Kembali ke Dashboard' : 'Kembali'}">${ARW.l}</a>` : '') +
     (n.next ? `<a class="ib nx" id="nx" href="${pageUrl(n.next)}" title="Seterusnya">${ARW.r}</a>` : '') +
     '';
   const fab = n.qr ? `<a class="qrfab noprint" id="nx" href="${pageUrl(n.qr)}" title="Papar QR Best Dress di skrin LED">✨ QR Best Dress</a>` : '';
