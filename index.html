@@ -3262,8 +3262,9 @@ const every = (fn, ms) => { const t = setInterval(fn, ms); CLEAN.push(() => clea
 // Tab tersembunyi: tunggu sehingga tab kelihatan semula.
 const poll = (fn, ms) => {
   let t = 0, alive = true; const ep = EPOCH;
-  const tick = async () => { if (!alive || ep !== EPOCH) return; if (!document.hidden) { try { await fn(); } catch (e) { } } if (alive && ep === EPOCH) t = setTimeout(tick, ms); };
-  t = setTimeout(tick, ms); CLEAN.push(() => { alive = false; clearTimeout(t); });
+  const jit = () => ms * (0.85 + Math.random() * 0.3);   // sedikit rawak: telefon peserta tidak menyerbu pelayan serentak
+  const tick = async () => { if (!alive || ep !== EPOCH) return; if (!document.hidden) { try { await fn(); } catch (e) { } } if (alive && ep === EPOCH) t = setTimeout(tick, jit()); };
+  t = setTimeout(tick, jit()); CLEAN.push(() => { alive = false; clearTimeout(t); });
 };
 const listen = (tg, ev, fn, o) => { tg.addEventListener(ev, fn, o); CLEAN.push(() => tg.removeEventListener(ev, fn, o)); };
 // Jawapan BACAAN terakhir yang berjaya, disimpan dalam pelayar: halaman boleh dipaparkan serta-merta daripada cache
@@ -3680,7 +3681,7 @@ async function pgUndi() {
   if (!vi.voteOpen) {
     enableFit();
     $('#card').innerHTML = `<h2>Undian Best Dress</h2><div class="center"><div class="crown">🌙</div><p>Undian <b>belum dibuka</b> atau telah ditutup.<br>Halaman ini akan terbuka sendiri apabila undian bermula.</p></div>`;
-    poll(async () => { const r = await api('voteInfo'); if (r.ok && r.voteOpen) navigate(location.href, false); }, 4000);
+    poll(async () => { const r = await api('voteInfo'); if (r.ok && r.voteOpen) navigate(location.href, false); }, 7000);
     return;
   }
   const L = { raja: vi.raja.filter(c => c.no !== self), perm: vi.permaisuri.filter(c => c.no !== self) };
