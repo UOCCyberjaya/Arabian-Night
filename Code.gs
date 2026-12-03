@@ -16,6 +16,10 @@
  * - setFoto (muat naik selfie 40KB) tidak lagi mengambil kunci skrip: pendaftaran peserta lain tidak tertahan.
  * - Cabutan: baris baharu ditambah (appendRow) dan bukannya menulis semula seluruh helaian Cabutan.
  * - PIN dibaca daripada cache (bukan PropertiesService) pada setiap permintaan.
+ *
+ * SELFIE HD (2026-12-03): gambar 800px disimpan dalam Google Drive (folder 'Arabian Night Selfie', peribadi).
+ * SELEPAS kemas kini ini, buka editor Apps Script, pilih fungsi setupDrive dan tekan Run SEKALI untuk memberi kebenaran Drive.
+ * Selagi belum dibuat, selfie disimpan versi kecil seperti dahulu (tiada yang gagal).
  */
 var ADMIN_PIN_DEFAULT = '1234'; // <-- TUKAR PIN INI
 // ID Google Sheet (bahagian antara /d/ dan /edit dalam URL Sheet). Diperlukan jika skrip TIDAK dicipta melalui Extensions > Apps Script dalam Sheet itu.
@@ -152,10 +156,13 @@ function candidatesOf(store, cat) {
     .sort(function (a, b) { return a.no - b.no; });
 }
 
+// Selfie HD: sehingga ~70KB JPEG (96k aksara base64). Pelayan menyimpannya dalam Google Drive; jika Drive tidak tersedia,
+// klien menghantar semula versi kecil (<= 42k aksara) yang muat dalam satu sel Sheet.
+var FOTO_MAX = 96000;
 function checkFoto(f, need) {
   f = String(f || '');
   if (!f) return need ? 'Sila ambil gambar selfie anda.' : '';
-  if (f.indexOf('data:image/jpeg;base64,') !== 0 || f.length > 46000) return 'Gambar selfie tidak sah atau terlalu besar. Cuba ambil semula.';
+  if (f.indexOf('data:image/jpeg;base64,') !== 0 || f.length > FOTO_MAX) return 'Gambar selfie tidak sah atau terlalu besar. Cuba ambil semula.';
   return '';
 }
 // Nombor "tempah" sementara (5 minit): peserta nampak nombor serta-merta semasa menekan Daftar; pendaftaran sebenar menyusul di latar.
@@ -415,25 +422,61 @@ function pin_(cache) {
   if (!p) { p = PropertiesService.getScriptProperties().getProperty('ADMIN_PIN') || ADMIN_PIN_DEFAULT; try { cache.put('pin', String(p), 300); } catch (e2) { } }
   return String(p);
 }
-// Selfie: cache per nombor supaya foto pemenang terus keluar tanpa membaca helaian Foto.
+// Selfie: HD disimpan dalam Google Drive (folder peribadi pemilik skrip, TIDAK dikongsi awam); sel Sheet hanya menyimpan rujukan 'drive:<id>'.
+// Gambar dihantar ke skrin sebagai data URL melalui skrip ini, dan dicache (<= 95k aksara) supaya foto pemenang terus keluar.
+// Jika Drive gagal (belum diberi kebenaran / kuota), gambar kecil (<= 45k aksara) disimpan terus dalam sel seperti dahulu;
+// gambar HD pula ditolak dengan kod 'drive' supaya klien menghantar semula versi kecil.
+var FOTO_DIR_ = 'Arabian Night Selfie';
+var CACHE_MAX_ = 95000;
 function fotoKey_(no) { return 'foto_' + Number(no); }
+function fotoName_(no) { return 'selfie-' + ('00' + Number(no)).slice(-3) + '.jpg'; }
+function fotoDir_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('FOTO_DIR');
+  if (id) { try { var f0 = DriveApp.getFolderById(id); if (!f0.isTrashed()) return f0; } catch (e) { } }
+  var it = DriveApp.getFoldersByName(FOTO_DIR_), f = it.hasNext() ? it.next() : DriveApp.createFolder(FOTO_DIR_);
+  props.setProperty('FOTO_DIR', f.getId());
+  return f;
+}
+function driveDel_(dir, no) { var it = dir.getFilesByName(fotoName_(no)); while (it.hasNext()) it.next().setTrashed(true); }
+function cacheFoto_(cache, no, data) { if (data && data.length <= CACHE_MAX_) { try { cache.put(fotoKey_(no), data, FOTO_TTL_); } catch (e) { } } else { try { cache.remove(fotoKey_(no)); } catch (e2) { } } }
 function putFoto_(cache, no, data) {
-  try { cache.put(fotoKey_(no), data, FOTO_TTL_); } catch (e) { }
-  delFotoRow_(no); sheet_('foto').appendRow([no, data]);
+  var ref = null;
+  try {
+    var dir = fotoDir_(); driveDel_(dir, no);
+    var b64 = data.slice(data.indexOf(',') + 1);
+    var f = dir.createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', fotoName_(no)));
+    ref = 'drive:' + f.getId();
+  } catch (e) {
+    if (data.length > 45000) throw new Error('DRIVE_FAIL: ' + e);
+    ref = data;   // kecil: simpan terus dalam sel
+  }
+  cacheFoto_(cache, no, data);
+  delFotoRow_(no); sheet_('foto').appendRow([no, ref]);
 }
 function getFoto_(cache, no) {
   var c = null; try { c = cache.get(fotoKey_(no)); } catch (e) { }
   if (c) return c;
   var r = fotoRow_(no), v = r ? String(sheet_('foto').getRange(r, 2).getValue() || '') : '';
-  if (v) { try { cache.put(fotoKey_(no), v, FOTO_TTL_); } catch (e2) { } }
+  if (v.indexOf('drive:') === 0) {
+    try { v = 'data:image/jpeg;base64,' + Utilities.base64Encode(DriveApp.getFileById(v.slice(6)).getBlob().getBytes()); }
+    catch (e) { v = ''; }
+  }
+  if (v) cacheFoto_(cache, no, v);
   return v;
 }
-function delFoto_(cache, no) { try { cache.remove(fotoKey_(no)); } catch (e) { } delFotoRow_(no); }
+function delFoto_(cache, no) {
+  try { cache.remove(fotoKey_(no)); } catch (e) { }
+  try { driveDel_(fotoDir_(), no); } catch (e2) { }
+  delFotoRow_(no);
+}
 function clearFoto_(cache) {
   var keys = []; for (var n = 1; n <= MAX_NO_; n++) keys.push(fotoKey_(n));
   try { cache.removeAll(keys); } catch (e) { }
+  try { var it = fotoDir_().getFiles(); while (it.hasNext()) it.next().setTrashed(true); } catch (e2) { }
   var sh = sheet_('foto'), l = sh.getLastRow(); if (l > 1) sh.deleteRows(2, l - 1);
 }
+/** Jalankan SEKALI secara manual (Run) selepas kemas kini ini: memberi kebenaran Google Drive & mencipta folder selfie. */
+function setupDrive() { var f = fotoDir_(); Logger.log('Folder selfie: ' + f.getName() + ' (' + f.getId() + ')'); return f.getId(); }
 
 function respond_(req) {
   var out, act = req.action, readOnly = READS_[act], noLock = NOLOCK_[act], lock = null;
@@ -487,7 +530,8 @@ function respond_(req) {
     out = res;
     if (act === 'info' && res.ok) cache.put('info', JSON.stringify(res), 8);
   } catch (ex) {
-    out = { ok: false, error: 'Ralat pelayan: ' + ex, code: 'server' };
+    var isDrive = String(ex && ex.message || ex).indexOf('DRIVE_FAIL') >= 0;
+    out = isDrive ? { ok: false, error: 'Gambar HD tidak dapat disimpan ke Google Drive.', code: 'drive' } : { ok: false, error: 'Ralat pelayan: ' + ex, code: 'server' };
   } finally {
     if (lock) { try { lock.releaseLock(); } catch (x) { } }
   }

@@ -2992,10 +2992,13 @@ function candidatesOf(store, cat) {
     .sort(function (a, b) { return a.no - b.no; });
 }
 
+// Selfie HD: sehingga ~70KB JPEG (96k aksara base64). Pelayan menyimpannya dalam Google Drive; jika Drive tidak tersedia,
+// klien menghantar semula versi kecil (<= 42k aksara) yang muat dalam satu sel Sheet.
+var FOTO_MAX = 96000;
 function checkFoto(f, need) {
   f = String(f || '');
   if (!f) return need ? 'Sila ambil gambar selfie anda.' : '';
-  if (f.indexOf('data:image/jpeg;base64,') !== 0 || f.length > 46000) return 'Gambar selfie tidak sah atau terlalu besar. Cuba ambil semula.';
+  if (f.indexOf('data:image/jpeg;base64,') !== 0 || f.length > FOTO_MAX) return 'Gambar selfie tidak sah atau terlalu besar. Cuba ambil semula.';
   return '';
 }
 // Nombor "tempah" sementara (5 minit): peserta nampak nombor serta-merta semasa menekan Daftar; pendaftaran sebenar menyusul di latar.
@@ -3510,23 +3513,25 @@ async function needAdmin() {
 function fmtTime(iso) { const t = new Date(iso); if (isNaN(t)) return ''; const h = t.getHours(); return ((h % 12) || 12) + ':' + String(t.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'PG' : h < 14 ? 'TGH' : h < 19 ? 'PTG' : 'MLM'); }
 
 /* ============ HALAMAN: DAFTAR ============ */
-function shrinkPhoto(file) {
-  return new Promise((ok, no) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      try {
-        const side = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
-        for (const [px, q] of [[300, .74], [260, .66], [220, .6], [180, .55]]) {
-          const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
-          x.fillStyle = '#fff'; x.fillRect(0, 0, px, px); x.drawImage(img, sx, sy, side, side, 0, 0, px, px);
-          const d = c.toDataURL('image/jpeg', q); if (d.length <= 42000) { URL.revokeObjectURL(url); return ok(d); }
-        }
-        no(new Error('besar'));
-      } catch (e) { no(e); }
-    };
-    img.onerror = () => no(new Error('baca')); img.src = url;
-  });
+// Potong segi empat sama (tengah) & mampatkan. HD: 800px (disimpan dalam Google Drive). Kecil: <= 300px (muat dalam sel Sheet).
+function shrinkImg(img, small) {
+  const side = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+  const tries = small ? [[300, .74], [260, .66], [220, .6], [180, .55]] : [[800, .8], [800, .7], [720, .7], [640, .68], [560, .64], [480, .6]];
+  const max = small ? 42000 : FOTO_MAX - 1000;
+  for (const [px, q] of tries) {
+    const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, px, px); x.drawImage(img, sx, sy, side, side, 0, 0, px, px);
+    const d = c.toDataURL('image/jpeg', q); if (d.length <= max) return d;
+  }
+  throw new Error('besar');
 }
+function loadImg(src) { return new Promise((ok, no) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => no(new Error('baca')); img.src = src; }); }
+async function shrinkPhoto(file, small) {
+  const url = URL.createObjectURL(file);
+  try { const img = await loadImg(url); return shrinkImg(img, small); } finally { URL.revokeObjectURL(url); }
+}
+// Versi kecil daripada data URL sedia ada (fallback bila pelayan tidak dapat menyimpan ke Drive).
+async function shrinkDataUrl(d) { return shrinkImg(await loadImg(d), true); }
 async function pgDaftar() {
   document.body.classList.add('split-page', 'fit'); enableFit();
   buildBg(false);
@@ -3641,6 +3646,9 @@ async function pgDaftar() {
       const r = await api('setFoto', { no: p.no, nama: p.nama, foto: p.foto });
       if (r.ok) { try { localStorage.removeItem('an_pendfoto'); } catch (e) { } return; }
       if (r.code === 'foto') { try { localStorage.removeItem('an_pendfoto'); } catch (e) { } return; }
+      if (r.code === 'drive' && p.foto.length > 42000) {   // Drive tidak tersedia di pelayan: hantar versi kecil yang muat dalam Sheet
+        try { p.foto = await shrinkDataUrl(p.foto); LS.set('pendfoto', p); continue; } catch (e) { try { localStorage.removeItem('an_pendfoto'); } catch (e2) { } return; }
+      }
       await sleep(1500 * (t + 1));
     }
   }
